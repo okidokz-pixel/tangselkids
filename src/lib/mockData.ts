@@ -24,6 +24,15 @@ export type FeeRow = {
   note?: string;     // optional sub-line under the row (e.g. "Dibayarkan satu kali hingga lulus SD.")
   section?: string;  // group label (e.g. "Biaya Satu Kali") — rows sharing a section render under one colored header
   group?: string;    // optional sub-group within a section (e.g. "Uang Pangkal") — renders as an indented sub-list
+  plan?: string;     // payment-plan id (matches a FeeDetails.plans[].id) — row shows only when that plan is selected; no `plan` = shared across all plans
+  total?: boolean;   // marks this row as a bottom-line total — rendered as a highlighted accent box, not a plain row
+};
+
+/** A payment-plan option (e.g. "Per Tahun" vs "Per Semester"). When FeeDetails.plans
+ *  has 2+ entries the fee card shows a toggle; rows are filtered by their `plan` id. */
+export type FeePlan = {
+  id: string;        // stable id referenced by FeeRow.plan (e.g. "tahun")
+  label: string;     // button label (e.g. "Per Tahun")
 };
 
 /** Structured, editable fee detail — replaces the uploaded fee image for schools. */
@@ -33,6 +42,7 @@ export type FeeDetails = {
   rows?: FeeRow[];      // the fee line items (any number, per-school)
   rowsNote?: string;    // italic caption shown under the rows
   catatan?: string;     // free-text notes block below the table
+  plans?: FeePlan[];    // optional payment-plan toggle (dual-plan schools, e.g. semester vs annual)
 };
 
 export type Place = {

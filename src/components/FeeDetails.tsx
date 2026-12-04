@@ -1,3 +1,6 @@
+"use client";
+
+import { useId, useState } from "react";
 import type { FeeDetails, FeeRow } from "@/lib/mockData";
 
 /** Constant footer shown under every school's fee breakdown. */
@@ -86,29 +89,78 @@ function SectionBody({ rows, estimasi }: { rows: FeeRow[]; estimasi?: boolean })
   return <>{out}</>;
 }
 
+/** A highlighted bottom-line total (one per payment plan). */
+function TotalBox({ r, estimasi }: { r: FeeRow; estimasi?: boolean }) {
+  const amt = compactAmount(r.amount, !!estimasi);
+  return (
+    <div style={{
+      display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12,
+      background: "#166534", borderRadius: 12, padding: "12px 14px",
+    }}>
+      <div style={{ minWidth: 0 }}>
+        <div style={{ fontSize: 13, fontWeight: 700, color: "#dcfce7" }}>{r.label || "Total"}</div>
+        {r.note && <div style={{ fontSize: 11.5, color: "#bbf7d0", marginTop: 2, lineHeight: 1.4 }}>{r.note}</div>}
+      </div>
+      <div style={{ fontSize: 18, fontWeight: 800, color: "#ffffff", textAlign: "right", flexShrink: 0, whiteSpace: "nowrap" }}>{amt}</div>
+    </div>
+  );
+}
+
+/** Split rows into colored sections (or one flat list) + render. */
+function RowsBlock({ rows, estimasi }: { rows: FeeRow[]; estimasi?: boolean }) {
+  const hasSections = rows.some((r) => r.section);
+  if (!hasSections) {
+    if (rows.length === 0) return null;
+    return (
+      <div style={{ border: "1px solid #e9eef4", borderRadius: 12, overflow: "clip" }}>
+        {rows.map((r, i) => <Row key={i} r={r} first={i === 0} estimasi={estimasi} />)}
+      </div>
+    );
+  }
+  const order: string[] = [];
+  const map = new Map<string, FeeRow[]>();
+  for (const r of rows) {
+    const key = r.section || "Biaya Lain";
+    if (!map.has(key)) { map.set(key, []); order.push(key); }
+    map.get(key)!.push(r);
+  }
+  const sections = order.map((label) => ({ label, meta: sectionMeta(label), rows: map.get(label)! }));
+  sections.sort((a, b) => a.meta.priority - b.meta.priority || order.indexOf(a.label) - order.indexOf(b.label));
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+      {sections.map((s, i) => (
+        <div key={i} style={{ border: `1px solid ${s.meta.border}`, borderRadius: 12, overflow: "clip" }}>
+          <div style={{ background: s.meta.bg, color: s.meta.fg, fontSize: 12.5, fontWeight: 800, padding: "7px 12px", letterSpacing: "0.01em" }}>
+            {s.label}
+          </div>
+          <div style={{ background: "#fff" }}>
+            <SectionBody rows={s.rows} estimasi={estimasi} />
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 /**
  * Structured, editable fee breakdown. Rows with `section` labels are grouped into
  * colored, scannable blocks (with optional indented `group` sub-headers); otherwise
- * one flat list. Estimate cards (`estimasi`) get a red notice, a short intro, and
- * ranges collapsed to "± midpoint"; official cards stay crisp with no intro.
+ * one flat list. When `details.plans` has 2+ entries, a payment-plan toggle (e.g.
+ * Per Tahun / Per Semester) filters rows by their `plan` id, and rows flagged
+ * `total` render as a single highlighted bottom-line box. Estimate cards (`estimasi`)
+ * get a red notice, a short intro, and ranges collapsed to "± midpoint".
  */
 export function FeeDetailsView({ details, tahun }: { details: FeeDetails; tahun?: string }) {
   const rows = details.rows ?? [];
   const estimasi = !!details.estimasi;
-  const hasSections = rows.some((r) => r.section);
+  const plans = details.plans ?? [];
+  const hasPlans = plans.length >= 2;
+  const groupName = useId();
+  const [sel, setSel] = useState(plans[0]?.id ?? "");
 
-  const sections: { label: string; meta: SecMeta; rows: FeeRow[] }[] = [];
-  if (hasSections) {
-    const order: string[] = [];
-    const map = new Map<string, FeeRow[]>();
-    for (const r of rows) {
-      const key = r.section || "Biaya Lain";
-      if (!map.has(key)) { map.set(key, []); order.push(key); }
-      map.get(key)!.push(r);
-    }
-    for (const label of order) sections.push({ label, meta: sectionMeta(label), rows: map.get(label)! });
-    sections.sort((a, b) => a.meta.priority - b.meta.priority || order.indexOf(a.label) - order.indexOf(b.label));
-  }
+  const visible = hasPlans ? rows.filter((r) => !r.plan || r.plan === sel) : rows;
+  const normalRows = visible.filter((r) => !r.total);
+  const totalRows = visible.filter((r) => r.total);
 
   return (
     <div style={{ fontFamily: F }}>
@@ -116,6 +168,29 @@ export function FeeDetailsView({ details, tahun }: { details: FeeDetails; tahun?
         <span style={{ fontSize: 14, fontWeight: 800, color: "#166534" }}>Rincian Biaya</span>
         {tahun && <span style={{ fontSize: 11.5, color: "#9ca3af", fontWeight: 500, marginLeft: "auto" }}>{tahun}</span>}
       </div>
+
+      {hasPlans && (
+        <div style={{ display: "inline-flex", background: "#f1f5f9", border: "1px solid #e2e8f0", borderRadius: 999, padding: 3, marginBottom: 12 }}>
+          {plans.map((p) => {
+            const active = sel === p.id;
+            return (
+              <label key={p.id} style={{ cursor: "pointer" }}>
+                <input
+                  type="radio" name={groupName} value={p.id}
+                  checked={active} onChange={() => setSel(p.id)}
+                  style={{ position: "absolute", opacity: 0, width: 1, height: 1 }}
+                />
+                <span style={{
+                  display: "inline-block", padding: "6px 14px", borderRadius: 999,
+                  fontSize: 12.5, fontWeight: 700, whiteSpace: "nowrap",
+                  background: active ? "#166534" : "transparent",
+                  color: active ? "#ffffff" : "#64748b",
+                }}>{p.label}</span>
+              </label>
+            );
+          })}
+        </div>
+      )}
 
       {estimasi && (
         <div style={{ display: "flex", gap: 8, alignItems: "flex-start", background: "#fef2f2", border: "1px solid #fecaca", borderRadius: 10, padding: "8px 11px", marginBottom: 10 }}>
@@ -128,24 +203,13 @@ export function FeeDetailsView({ details, tahun }: { details: FeeDetails; tahun?
         <p style={{ fontSize: 13, lineHeight: 1.55, color: "#64748b", margin: "0 0 12px" }}>{details.intro}</p>
       )}
 
-      {hasSections ? (
-        <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-          {sections.map((s, i) => (
-            <div key={i} style={{ border: `1px solid ${s.meta.border}`, borderRadius: 12, overflow: "clip" }}>
-              <div style={{ background: s.meta.bg, color: s.meta.fg, fontSize: 12.5, fontWeight: 800, padding: "7px 12px", letterSpacing: "0.01em" }}>
-                {s.label}
-              </div>
-              <div style={{ background: "#fff" }}>
-                <SectionBody rows={s.rows} estimasi={estimasi} />
-              </div>
-            </div>
-          ))}
+      <RowsBlock rows={normalRows} estimasi={estimasi} />
+
+      {totalRows.length > 0 && (
+        <div style={{ display: "flex", flexDirection: "column", gap: 8, marginTop: 12 }}>
+          {totalRows.map((r, i) => <TotalBox key={i} r={r} estimasi={estimasi} />)}
         </div>
-      ) : rows.length > 0 ? (
-        <div style={{ border: "1px solid #e9eef4", borderRadius: 12, overflow: "clip" }}>
-          {rows.map((r, i) => <Row key={i} r={r} first={i === 0} estimasi={estimasi} />)}
-        </div>
-      ) : null}
+      )}
 
       {details.rowsNote && (
         <p style={{ fontSize: 11.5, fontStyle: "italic", lineHeight: 1.5, color: "#94a3b8", margin: "8px 2px 0" }}>{details.rowsNote}</p>
@@ -154,7 +218,7 @@ export function FeeDetailsView({ details, tahun }: { details: FeeDetails; tahun?
       {details.catatan && (
         <div style={{ marginTop: 12, background: "#f0fdf4", border: "1px solid #dcfce7", borderRadius: 10, padding: "10px 12px" }}>
           <div style={{ fontSize: 12, fontWeight: 800, color: "#166534", marginBottom: 3 }}>Catatan</div>
-          <p style={{ fontSize: 12.5, lineHeight: 1.5, color: "#3f6b52", margin: 0 }}>{details.catatan}</p>
+          <p style={{ fontSize: 12.5, lineHeight: 1.5, color: "#3f6b52", margin: 0, whiteSpace: "pre-line" }}>{details.catatan}</p>
         </div>
       )}
 

@@ -159,7 +159,13 @@ export function SchoolForm({ initial, id, initialDraftId }: { initial?: Record<s
         const note = (r.note ?? "").trim();
         const section = (r.section ?? "").trim();
         const group = (r.group ?? "").trim();
-        return { label, amount, ...(note ? { note } : {}), ...(section ? { section } : {}), ...(group ? { group } : {}) };
+        // `plan` / `total` aren't edited in this form yet — carry them through untouched
+        // so the payment-plan toggle (dual-plan schools) survives an admin save.
+        return {
+          label, amount,
+          ...(note ? { note } : {}), ...(section ? { section } : {}), ...(group ? { group } : {}),
+          ...(r.plan ? { plan: r.plan } : {}), ...(r.total ? { total: true } : {}),
+        };
       })
       .filter((r) => r.label || r.amount);
     const obj: FeeDetails = {
@@ -168,6 +174,7 @@ export function SchoolForm({ initial, id, initialDraftId }: { initial?: Record<s
       ...(rows.length ? { rows } : {}),
       ...(feeRowsNote.trim() ? { rowsNote: feeRowsNote.trim() } : {}),
       ...(feeCatatan.trim() ? { catatan: feeCatatan.trim() } : {}),
+      ...(initFee.plans?.length ? { plans: initFee.plans } : {}),
     };
     return Object.keys(obj).length ? obj : null;
   }
