@@ -1,11 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase-admin";
 import { kvGet, kvSet, kvDel, kvGetJSON, kvSetJSON, kvList } from "@/lib/kv";
-import { authorizeOwner, sendMessage, answerCallback, editMessageText, downloadFile } from "@/lib/telegram";
+import { authorizeOwner, sendMessage, sendPhoto, answerCallback, editMessageText, downloadFile } from "@/lib/telegram";
 import { analyzeImage, matchSchools, buildPatches, uploadSchoolPhoto, nextPhotoSlot, type Proposal, type SchoolMatch } from "@/lib/data-updater";
 import { otpWindow } from "@/lib/otp-events";
 import { getOtpBannerFresh } from "@/lib/site-flags";
 import { generateDraft } from "@/lib/article-writer";
+import { buildArticleDraftMessage } from "@/lib/article-notify";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -112,13 +113,8 @@ async function handleCommand(chatId: number, cmd: string): Promise<boolean> {
     await sendMessage(chatId, "📝 Membuat draf artikel… (±30 detik)");
     const draft = await generateDraft();
     if (!draft) { await sendMessage(chatId, "⚠️ Gagal membuat draf. Cek kredit ANTHROPIC_API_KEY."); return true; }
-    const token = rnd();
-    await kvSetJSON(`ap:${token}`, { id: draft.id, slug: draft.slug });
-    const previewUrl = `${SITE}/berita/${draft.slug}?preview=${token}`;
-    await sendMessage(chatId, `📰 <b>Draf artikel baru</b>\n<b>${draft.title}</b>\n\n👀 Pratinjau di halaman asli:`, [
-      [{ text: "👀 Buka pratinjau", url: previewUrl }],
-      [{ text: "✅ Terbitkan", callback_data: `apub:${draft.id}` }, { text: "🗑️ Buang", callback_data: `adel:${draft.id}` }],
-    ]);
+    const { text, buttons } = await buildArticleDraftMessage(draft);
+    await sendMessage(chatId, text, buttons);
     return true;
   }
   return false;
@@ -230,6 +226,42 @@ async function handleCallback(cq: Record<string, unknown>) {
     const { data: row } = await supabaseAdmin.from("schools").select("slug,name").eq("slug", slug).maybeSingle();
     await answerCallback(id);
     if (row) await proposeEdit(chatId, stash.proposal, { slug: row.slug as string, name: row.name as string }, stash.caption);
+    return;
+  }
+
+  // Show cover-image alternatives for an article draft.
+  if (data.startsWith("aimg:")) {
+    const aid = data.slice(5);
+    const cands = await kvGetJSON<string[]>(`acand:${aid}`);
+    await answerCallback(id);
+    if (!cands || cands.length === 0) {
+      await sendMessage(chatId, "Tidak ada gambar alternatif dari listing terkait untuk artikel ini.");
+      return;
+    }
+    await sendMessage(chatId, "🖼️ <b>Pilih gambar sampul</b> dari listing terkait:");
+    for (let i = 0; i < Math.min(cands.length, 8); i++) {
+      await sendPhoto(chatId, cands[i], `Opsi #${i + 1}`, [[{ text: `✅ Pakai #${i + 1}`, callback_data: `aset:${aid}:${i}` }]]);
+    }
+    return;
+  }
+
+  // Apply a chosen cover image to the article draft.
+  if (data.startsWith("aset:")) {
+    const [, aid, idxStr] = data.split(":");
+    const cands = await kvGetJSON<string[]>(`acand:${aid}`);
+    const url = cands?.[Number(idxStr)];
+    if (!url) { await answerCallback(id, "Pilihan kedaluwarsa"); return; }
+    const { data: art, error } = await supabaseAdmin.from("articles")
+      .update({ cover_image_url: url }).eq("id", aid).select("slug,title").single();
+    await answerCallback(id, error ? "Gagal" : "Gambar diganti ✅");
+    if (error || !art) { await sendMessage(chatId, `⚠️ Gagal mengganti gambar: ${error?.message ?? "not found"}`); return; }
+    const token = rnd();
+    await kvSetJSON(`ap:${token}`, { id: aid, slug: art.slug });
+    await sendMessage(chatId, `✅ Gambar sampul diperbarui untuk <b>${art.title}</b>.`, [
+      [{ text: "👀 Buka pratinjau", url: `${SITE}/berita/${art.slug}?preview=${token}` }],
+      [{ text: "🖼️ Ganti lagi", callback_data: `aimg:${aid}` }],
+      [{ text: "✅ Terbitkan", callback_data: `apub:${aid}` }, { text: "🗑️ Buang", callback_data: `adel:${aid}` }],
+    ]);
     return;
   }
 

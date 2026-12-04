@@ -39,6 +39,15 @@ export async function sendMessage(chatId: string | number, text: string, buttons
   });
 }
 
+export async function sendPhoto(chatId: string | number, photoUrl: string, caption?: string, buttons?: InlineButton[][]): Promise<void> {
+  await tg("sendPhoto", {
+    chat_id: chatId,
+    photo: photoUrl,
+    ...(caption ? { caption, parse_mode: "HTML" } : {}),
+    ...(buttons ? { reply_markup: { inline_keyboard: buttons } } : {}),
+  });
+}
+
 export async function answerCallback(id: string, text?: string): Promise<void> {
   await tg("answerCallbackQuery", { callback_query_id: id, ...(text ? { text } : {}) });
 }

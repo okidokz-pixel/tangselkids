@@ -43,7 +43,7 @@ async function gather() {
   return { queries, schools, titles };
 }
 
-export async function generateDraft(): Promise<{ id: string; slug: string; title: string } | null> {
+export async function generateDraft(): Promise<{ id: string; slug: string; title: string; coverCandidates: string[] } | null> {
   if (!process.env.ANTHROPIC_API_KEY) return null;
   const { queries, schools, titles } = await gather();
   const client = new Anthropic();
@@ -81,12 +81,16 @@ Balas HANYA JSON:
   // Featured listings → "Lihat juga" links + pick a cover image from the first with photos.
   const featuredSlugs = (draft.featured ?? []).filter((s) => schools.some((x) => x.slug === s)).slice(0, 5);
   let cover: string | null = null;
+  const coverCandidates: string[] = [];
   const linkItems: TNode[] = [];
   if (featuredSlugs.length) {
     const { data: feat } = await supabaseAdmin.from("schools")
-      .select("name,slug,photo_1,photo_2").in("slug", featuredSlugs);
-    const rows = (feat ?? []) as { name: string; slug: string; photo_1?: string; photo_2?: string }[];
-    for (const r of rows) { if (!cover && (r.photo_1 || r.photo_2)) cover = r.photo_1 || r.photo_2 || null; }
+      .select("name,slug,photo_1,photo_2,photo_3").in("slug", featuredSlugs);
+    const rows = (feat ?? []) as { name: string; slug: string; photo_1?: string; photo_2?: string; photo_3?: string }[];
+    for (const r of rows) {
+      if (!cover && (r.photo_1 || r.photo_2)) cover = r.photo_1 || r.photo_2 || null;
+      for (const u of [r.photo_1, r.photo_2, r.photo_3]) if (u && !coverCandidates.includes(u)) coverCandidates.push(u);
+    }
     if (rows.length) {
       linkItems.push({ type: "heading", attrs: { level: 2 }, content: [{ type: "text", text: "Lihat Juga" }] });
       linkItems.push({ type: "bulletList", content: rows.map((r) => ({
@@ -113,5 +117,5 @@ Balas HANYA JSON:
   }).select("id,slug,title").single();
 
   if (error) { console.error("[article] insert failed:", error.message); return null; }
-  return { id: inserted.id as string, slug: inserted.slug as string, title: inserted.title as string };
+  return { id: inserted.id as string, slug: inserted.slug as string, title: inserted.title as string, coverCandidates };
 }
