@@ -46,7 +46,8 @@ Detect the "kind":
 - "photo" — a building/campus/activity photo (not a document). No data to extract.
 - "unknown" — can't tell.
 
-Always include "school_name" (read the school's name from the image; null if none) and "summary" (one short Indonesian line describing what this updates).
+Always include "school_name": read the school's name from the image — check the header/title, logo, letterhead, watermark, footer, and any "Nama Sekolah" field. Copy it EXACTLY as printed, including the level if shown (TK/SD/SMP/SMA). If a sender hint is given, trust it over a faint/ambiguous reading. Only use null if there is genuinely no name anywhere in the image — never guess a name.
+Also include "summary" (one short Indonesian line describing what this updates).
 
 Fees format ("fees"): { intro?, estimasi(bool), rows:[{label, amount, note?, section, group?}], rowsNote?, catatan? }
 - amount is FREE TEXT exactly as printed (keep "Rp", dots, ranges with "–", "/ bulan").
@@ -108,36 +109,57 @@ export async function analyzeImage(base64: string, mime: string, caption?: strin
   }
 }
 
-export type SchoolMatch = { slug: string; name: string };
+export type SchoolMatch = { slug: string; name: string; score: number };
 
-/** Find the best school match by name/alias. Returns up to `limit` candidates. */
+// Words too generic to identify a school on their own — ignored when scoring/filtering
+// so "Sekolah Islam Al Kautsar" isn't matched to every "Sekolah".
+const STOPWORDS = new Set([
+  "sekolah", "school", "islam", "islamic", "national", "nasional", "international", "internasional",
+  "the", "and", "dan", "kb", "tk", "tkit", "sd", "sdit", "smp", "smpit", "sma", "smait", "smk",
+  "preschool", "kindergarten", "daycare", "kelompok", "bermain", "paud", "play", "group",
+  "montessori", "christian", "kristen", "katolik", "global", "terpadu", "plus", "indonesia",
+]);
+
+/**
+ * Find the best school match by name/alias. Returns candidates with a confidence
+ * `score`, best first. CRUCIAL: an empty / all-stopword name returns [] — it must
+ * NEVER fall back to matching every row (which silently returned row #1).
+ */
 export async function matchSchools(nameGuess: string, limit = 5): Promise<SchoolMatch[]> {
   const q = (nameGuess || "").trim();
   if (!q) return [];
-  const words = q.split(/\s+/).filter((w) => w.length >= 3).slice(0, 4);
+  const allWords = q.toLowerCase().split(/\s+/).filter((w) => w.replace(/[^a-z0-9]/g, "").length >= 3);
+  // Significant (non-stopword) words drive the search; fall back to all words only if
+  // every word was a stopword (still better than matching the whole table).
+  const sig = allWords.filter((w) => !STOPWORDS.has(w.replace(/[^a-z0-9]/g, "")));
+  const searchWords = (sig.length ? sig : allWords).map((w) => w.replace(/[(),*.]/g, " ").trim()).filter(Boolean).slice(0, 5);
+  if (searchWords.length === 0) return []; // nothing specific to search on → ask the user
+
   try {
-    // Try a few significant words as ORed ilike on name + aliases.
-    const ors = words.flatMap((w) => [`name.ilike.*${w}*`, `search_aliases.ilike.*${w}*`]).join(",");
+    const ors = searchWords.flatMap((w) => [`name.ilike.*${w}*`, `search_aliases.ilike.*${w}*`]).join(",");
     const { data } = await supabaseAdmin
-      .from("schools").select("slug,name")
-      .or(ors || `name.ilike.*${q}*`)
-      .limit(limit * 3);
-    const rows = (data ?? []) as { slug: string; name: string }[];
-    // Rank by how many query words appear in the name.
+      .from("schools").select("slug,name,search_aliases")
+      .or(ors)
+      .limit(60);
+    const rows = (data ?? []) as { slug: string; name: string; search_aliases?: unknown }[];
     const ql = q.toLowerCase();
-    rows.sort((a, b) => scoreName(b.name, ql, words) - scoreName(a.name, ql, words));
-    return rows.slice(0, limit).map((r) => ({ slug: r.slug, name: r.name }));
+    const scored = rows
+      .map((r) => ({ slug: r.slug, name: r.name, score: scoreName(r.name, r.search_aliases, ql, searchWords) }))
+      .filter((r) => r.score > 0)               // must actually hit a significant word
+      .sort((a, b) => b.score - a.score);
+    return scored.slice(0, limit);
   } catch (e) {
     console.error("[data-updater] match failed:", e);
     return [];
   }
 }
 
-function scoreName(name: string, ql: string, words: string[]): number {
+function scoreName(name: string, aliases: unknown, ql: string, words: string[]): number {
   const nl = name.toLowerCase();
+  const hay = (nl + " " + String(aliases ?? "").toLowerCase());
   let s = 0;
-  for (const w of words) if (nl.includes(w.toLowerCase())) s += 2;
-  if (nl.includes(ql)) s += 5;
+  for (const w of words) if (hay.includes(w)) s += 2;     // each significant word hit
+  if (ql.length >= 4 && nl.includes(ql)) s += 6;          // full name is a substring → strong
   return s;
 }
 

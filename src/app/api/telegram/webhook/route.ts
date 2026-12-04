@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase-admin";
 import { kvGet, kvSet, kvDel, kvGetJSON, kvSetJSON, kvList } from "@/lib/kv";
 import { authorizeOwner, sendMessage, answerCallback, editMessageText, downloadFile } from "@/lib/telegram";
-import { analyzeImage, matchSchools, buildPatches, uploadSchoolPhoto, nextPhotoSlot, type Proposal } from "@/lib/data-updater";
+import { analyzeImage, matchSchools, buildPatches, uploadSchoolPhoto, nextPhotoSlot, type Proposal, type SchoolMatch } from "@/lib/data-updater";
 import { otpWindow } from "@/lib/otp-events";
 import { getOtpBannerFresh } from "@/lib/site-flags";
 import { generateDraft } from "@/lib/article-writer";
@@ -163,7 +163,8 @@ async function handleMessage(msg: Record<string, unknown>) {
   if (!p) { await sendMessage(chatId, "Gagal membaca gambar (OCR). Coba kirim ulang yang lebih jelas."); return; }
 
   if (p.kind === "photo") {
-    const nameGuess = (p.schoolNameGuess || text || "").trim();
+    // Prefer the owner's explicit caption; a raw photo rarely carries a readable name.
+    const nameGuess = (text || p.schoolNameGuess || "").trim();
     if (!nameGuess) {
       await sendMessage(chatId, "📷 Foto diterima, tapi saya tidak tahu ini sekolah mana (foto biasanya tidak memuat nama). Kirim ulang fotonya dengan <b>keterangan/caption nama sekolah</b>, mis. \"TK Al Kautsar Bintaro\".");
       return;
@@ -172,14 +173,12 @@ async function handleMessage(msg: Record<string, unknown>) {
     if (!url) { await sendMessage(chatId, "Gagal mengunggah foto ke penyimpanan. Coba lagi."); return; }
     p.photoUrl = url;
     const matches = await matchSchools(nameGuess);
+    console.log(`[tg photo] guess="${nameGuess}" matches=${matches.map((m) => `${m.name}(${m.score})`).join(", ") || "none"}`);
     if (matches.length === 0) {
       await sendMessage(chatId, `Tidak menemukan sekolah "${nameGuess}". Kirim ulang foto dengan keterangan nama sekolah yang benar.`);
       return;
     }
-    if (matches.length === 1 || scoreGap(matches)) { await proposeEdit(chatId, p, matches[0], text); return; }
-    const token = rnd();
-    await kvSetJSON(`pp:${token}`, { proposal: p, caption: text });
-    await sendMessage(chatId, `Foto ini untuk sekolah mana?`, matches.map((m) => [{ text: m.name, callback_data: `pick:${token}:${m.slug}` }]));
+    await routeMatch(chatId, p, matches, text, "Foto ini untuk sekolah mana?");
     return;
   }
   if (p.kind === "unknown") {
@@ -187,24 +186,34 @@ async function handleMessage(msg: Record<string, unknown>) {
     return;
   }
 
-  const nameGuess = p.schoolNameGuess || text || "";
+  // Prefer the owner's explicit caption over the OCR-read name when they gave one.
+  const nameGuess = (text || p.schoolNameGuess || "").trim();
+  if (!nameGuess) {
+    await sendMessage(chatId, "Saya tidak bisa membaca nama sekolah dari gambar ini. Kirim ulang gambarnya dengan <b>keterangan/caption nama sekolah</b>.");
+    return;
+  }
   const matches = await matchSchools(nameGuess);
+  console.log(`[tg ${p.kind}] guess="${nameGuess}" matches=${matches.map((m) => `${m.name}(${m.score})`).join(", ") || "none"}`);
   if (matches.length === 0) {
     await sendMessage(chatId, `Tidak menemukan sekolah yang cocok untuk "${nameGuess}". Balas dengan nama sekolah yang benar + kirim ulang gambarnya.`);
     return;
   }
-  if (matches.length === 1 || scoreGap(matches)) {
-    await proposeEdit(chatId, p, matches[0], text);
-    return;
-  }
-  // Ambiguous → let the owner pick. Stash the proposal keyed by a token; buttons carry the choice.
-  const token = rnd();
-  await kvSetJSON(`pp:${token}`, { proposal: p, caption: text });
-  await sendMessage(chatId, `Sekolah mana yang dimaksud?`, matches.map((m) => [{ text: m.name, callback_data: `pick:${token}:${m.slug}` }]));
+  await routeMatch(chatId, p, matches, text, "Sekolah mana yang dimaksud?");
 }
 
-function scoreGap(matches: { slug: string; name: string }[]): boolean {
-  return matches.length >= 2 && matches[0].name.length > 0; // keep it simple: if top exists, allow single-shot
+/**
+ * Decide how to handle match candidates:
+ * - exactly one, OR a top score strictly ahead of the runner-up → propose it directly.
+ * - a tie / several close candidates → ask the owner to pick (never silently guess).
+ */
+async function routeMatch(
+  chatId: number, p: Proposal, matches: SchoolMatch[], caption: string | undefined, question: string,
+) {
+  const confident = matches.length === 1 || matches[0].score > (matches[1]?.score ?? 0);
+  if (confident) { await proposeEdit(chatId, p, matches[0], caption); return; }
+  const token = rnd();
+  await kvSetJSON(`pp:${token}`, { proposal: p, caption });
+  await sendMessage(chatId, question, matches.slice(0, 5).map((m) => [{ text: m.name, callback_data: `pick:${token}:${m.slug}` }]));
 }
 
 async function handleCallback(cq: Record<string, unknown>) {
