@@ -163,19 +163,18 @@ async function handleMessage(msg: Record<string, unknown>) {
   if (!p) { await sendMessage(chatId, "Gagal membaca gambar (OCR). Coba kirim ulang yang lebih jelas."); return; }
 
   if (p.kind === "photo") {
-    // Prefer the owner's explicit caption; a raw photo rarely carries a readable name.
-    const nameGuess = (text || p.schoolNameGuess || "").trim();
-    if (!nameGuess) {
+    // A raw photo rarely carries a readable name — the caption usually names it.
+    if (!((text || p.schoolNameGuess || "").trim())) {
       await sendMessage(chatId, "📷 Foto diterima, tapi saya tidak tahu ini sekolah mana (foto biasanya tidak memuat nama). Kirim ulang fotonya dengan <b>keterangan/caption nama sekolah</b>, mis. \"TK Al Kautsar Bintaro\".");
       return;
     }
     const url = await uploadSchoolPhoto(file.base64, file.mime);
     if (!url) { await sendMessage(chatId, "Gagal mengunggah foto ke penyimpanan. Coba lagi."); return; }
     p.photoUrl = url;
-    const matches = await matchSchools(nameGuess);
-    console.log(`[tg photo] guess="${nameGuess}" matches=${matches.map((m) => `${m.name}(${m.score})`).join(", ") || "none"}`);
+    const matches = await matchSchools([p.schoolNameGuess, text], p.level);
+    console.log(`[tg photo] ocr="${p.schoolNameGuess ?? ""}" cap="${text ?? ""}" level=${p.level ?? "-"} matches=${matches.map((m) => `${m.name}(${m.score})`).join(", ") || "none"}`);
     if (matches.length === 0) {
-      await sendMessage(chatId, `Tidak menemukan sekolah "${nameGuess}". Kirim ulang foto dengan keterangan nama sekolah yang benar.`);
+      await sendMessage(chatId, `Tidak menemukan sekolah yang cocok. Kirim ulang foto dengan keterangan nama sekolah yang benar.`);
       return;
     }
     await routeMatch(chatId, p, matches, text, "Foto ini untuk sekolah mana?");
@@ -186,16 +185,15 @@ async function handleMessage(msg: Record<string, unknown>) {
     return;
   }
 
-  // Prefer the owner's explicit caption over the OCR-read name when they gave one.
-  const nameGuess = (text || p.schoolNameGuess || "").trim();
-  if (!nameGuess) {
+  // Combine the OCR-read name and the owner's caption; both feed the match.
+  if (!((p.schoolNameGuess || text || "").trim())) {
     await sendMessage(chatId, "Saya tidak bisa membaca nama sekolah dari gambar ini. Kirim ulang gambarnya dengan <b>keterangan/caption nama sekolah</b>.");
     return;
   }
-  const matches = await matchSchools(nameGuess);
-  console.log(`[tg ${p.kind}] guess="${nameGuess}" matches=${matches.map((m) => `${m.name}(${m.score})`).join(", ") || "none"}`);
+  const matches = await matchSchools([p.schoolNameGuess, text], p.level);
+  console.log(`[tg ${p.kind}] ocr="${p.schoolNameGuess ?? ""}" cap="${text ?? ""}" level=${p.level ?? "-"} matches=${matches.map((m) => `${m.name}(${m.score})`).join(", ") || "none"}`);
   if (matches.length === 0) {
-    await sendMessage(chatId, `Tidak menemukan sekolah yang cocok untuk "${nameGuess}". Balas dengan nama sekolah yang benar + kirim ulang gambarnya.`);
+    await sendMessage(chatId, `Tidak menemukan sekolah yang cocok. Balas dengan nama sekolah yang benar + kirim ulang gambarnya.`);
     return;
   }
   await routeMatch(chatId, p, matches, text, "Sekolah mana yang dimaksud?");
