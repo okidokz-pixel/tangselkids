@@ -69,7 +69,9 @@ JSON shape: {"school_name": "...", "kind": "...", "summary": "...", "fees": {...
 
 export async function analyzeImage(base64: string, mime: string, caption?: string): Promise<Proposal | null> {
   if (!process.env.ANTHROPIC_API_KEY) return null;
-  const client = new Anthropic();
+  // Fail fast instead of the SDK's default 2 retries with backoff (which can run for
+  // minutes on an API overload and silently blow past the serverless time limit).
+  const client = new Anthropic({ maxRetries: 1, timeout: 40000 });
   try {
     const msg = await client.messages.create({
       model: VISION_MODEL,

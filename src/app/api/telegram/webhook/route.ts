@@ -10,6 +10,7 @@ import { buildArticleDraftMessage } from "@/lib/article-notify";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
+export const maxDuration = 60; // vision OCR can take a while; don't let the function be killed mid-read
 
 const SITE = (process.env.NEXT_PUBLIC_SITE_URL || "https://tangselkids.com").replace(/\/$/, "");
 
