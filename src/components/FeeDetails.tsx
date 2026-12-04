@@ -9,6 +9,26 @@ const DISCLAIMER =
 
 const F = "var(--font-jakarta), sans-serif";
 
+/**
+ * Split a free-text `catatan` into bullet points for readability.
+ * Prefers explicit line breaks / leading bullet chars; otherwise splits a single
+ * paragraph on sentence/clause boundaries. Indonesian amounts use "." as a
+ * thousands separator (always followed by a digit, never a space), so splitting on
+ * ". "/"; " never cuts inside "Rp 1.000.000".
+ */
+function toBullets(text: string): string[] {
+  const t = (text ?? "").trim();
+  if (!t) return [];
+  let parts = t.split(/\n+/).map((s) => s.replace(/^[•\-*]\s*/, "").trim()).filter(Boolean);
+  if (parts.length === 1) {
+    parts = t.split(/;\s+|(?<=\.)\s+(?=[A-Z0-9(])/).map((s) => s.trim()).filter(Boolean);
+  }
+  return parts
+    .map((s) => s.replace(/[;.]\s*$/, "").trim())
+    .filter(Boolean)
+    .map((s) => (s.length > 1 ? s[0].toUpperCase() + s.slice(1) : s));
+}
+
 /** Section header color + sort priority, keyed on the section label's keywords. */
 type SecMeta = { priority: number; bg: string; fg: string; border: string };
 function sectionMeta(label: string): SecMeta {
@@ -215,12 +235,19 @@ export function FeeDetailsView({ details, tahun }: { details: FeeDetails; tahun?
         <p style={{ fontSize: 11.5, fontStyle: "italic", lineHeight: 1.5, color: "#94a3b8", margin: "8px 2px 0" }}>{details.rowsNote}</p>
       )}
 
-      {details.catatan && (
-        <div style={{ marginTop: 12, background: "#f0fdf4", border: "1px solid #dcfce7", borderRadius: 10, padding: "10px 12px" }}>
-          <div style={{ fontSize: 12, fontWeight: 800, color: "#166534", marginBottom: 3 }}>Catatan</div>
-          <p style={{ fontSize: 12.5, lineHeight: 1.5, color: "#3f6b52", margin: 0, whiteSpace: "pre-line" }}>{details.catatan}</p>
-        </div>
-      )}
+      {details.catatan && (() => {
+        const bullets = toBullets(details.catatan);
+        return (
+          <div style={{ marginTop: 12, background: "#f0fdf4", border: "1px solid #dcfce7", borderRadius: 10, padding: "10px 12px" }}>
+            <div style={{ fontSize: 12, fontWeight: 800, color: "#166534", marginBottom: 5 }}>Catatan</div>
+            <ul style={{ margin: 0, paddingLeft: 18, listStyle: "disc" }}>
+              {bullets.map((b, i) => (
+                <li key={i} style={{ fontSize: 12.5, lineHeight: 1.5, color: "#3f6b52", marginBottom: i === bullets.length - 1 ? 0 : 4 }}>{b}</li>
+              ))}
+            </ul>
+          </div>
+        );
+      })()}
 
       <p style={{ fontSize: 11, lineHeight: 1.5, color: "#a2acb8", margin: "12px 2px 0" }}>{DISCLAIMER}</p>
     </div>
