@@ -43,6 +43,14 @@ export type FeeDetails = {
   rowsNote?: string;    // italic caption shown under the rows
   catatan?: string;     // free-text notes block below the table
   plans?: FeePlan[];    // optional payment-plan toggle (dual-plan schools, e.g. semester vs annual)
+  // ── Tuition billing cadence (for the "Ringkasan Biaya" SPP card).
+  // Absent/"bulan" = billed monthly (card shows priceMin "/ bln"). "term" = billed
+  // per term/quarter: the card shows the TERM fee below instead of a monthly figure,
+  // so term-billed schools aren't mislabeled as having no tuition.
+  sppPeriod?: "bulan" | "term";
+  sppTermMin?: number;    // per-term tuition (numeric) shown on the card when sppPeriod="term"
+  sppTermMax?: number;    // upper bound when the per-term fee varies by grade
+  sppTermMonths?: number; // months per term, shown as a small note — only when the sheet states it
 };
 
 export type Place = {

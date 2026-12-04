@@ -1369,6 +1369,19 @@ export default function PlaceDetailPage({ params }: { params: Promise<{ slug: st
             const fmtSppCard = place.priceMin > 0
               ? `Rp ${formatPrice(place.priceMin)}${place.priceMax && place.priceMax !== place.priceMin ? ` – ${formatPrice(place.priceMax)}` : ""}`
               : "—";
+            // Term-billed schools (e.g. ILON, Global Jaya) have no monthly SPP — showing
+            // "—" or a derived monthly figure misleads parents. When fee_details flags
+            // sppPeriod="term", the middle card shows the per-term fee + a term-length note.
+            const fd = place.feeDetails;
+            const isTermBilled = fd?.sppPeriod === "term";
+            const fmtTermCard = fd?.sppTermMin !== undefined
+              ? `Rp ${formatPrice(fd.sppTermMin)}${fd.sppTermMax && fd.sppTermMax !== fd.sppTermMin ? ` – ${formatPrice(fd.sppTermMax)}` : ""}`
+              : "—";
+            const sppCardLabel = isTermBilled ? t.pdChipSppTerm : t.pdChipSpp;
+            const sppCardValue = isTermBilled ? fmtTermCard : fmtSppCard;
+            const sppCardSub   = isTermBilled
+              ? (fd?.sppTermMonths ? `per term · ± ${fd.sppTermMonths} bln` : "per term")
+              : "per bulan";
             heroItems = [];
             freeRows = [
               [t.pdGrade,      place.grades?.join(", ") ?? "—"],
@@ -1379,7 +1392,7 @@ export default function PlaceDetailPage({ params }: { params: Promise<{ slug: st
             // The three key fees render as big glanceable cards (not thin rows).
             feeCards = [
               { label: t.pdChipUangPangkal, value: fmtUp,            sub: "sekali di awal" },
-              { label: t.pdChipSpp,         value: fmtSppCard,       sub: "per bulan" },
+              { label: sppCardLabel,        value: sppCardValue,     sub: sppCardSub },
               { label: t.pdChipAnnualFee,   value: fmtAnnual ?? "—", sub: "per tahun" },
             ];
 

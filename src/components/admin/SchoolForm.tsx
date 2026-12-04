@@ -175,6 +175,12 @@ export function SchoolForm({ initial, id, initialDraftId }: { initial?: Record<s
       ...(feeRowsNote.trim() ? { rowsNote: feeRowsNote.trim() } : {}),
       ...(feeCatatan.trim() ? { catatan: feeCatatan.trim() } : {}),
       ...(initFee.plans?.length ? { plans: initFee.plans } : {}),
+      // Billing-cadence hints aren't edited in this form yet — carry them through so
+      // term-billed schools keep their "per term" SPP card after an admin save.
+      ...(initFee.sppPeriod ? { sppPeriod: initFee.sppPeriod } : {}),
+      ...(initFee.sppTermMin !== undefined ? { sppTermMin: initFee.sppTermMin } : {}),
+      ...(initFee.sppTermMax !== undefined ? { sppTermMax: initFee.sppTermMax } : {}),
+      ...(initFee.sppTermMonths !== undefined ? { sppTermMonths: initFee.sppTermMonths } : {}),
     };
     return Object.keys(obj).length ? obj : null;
   }
