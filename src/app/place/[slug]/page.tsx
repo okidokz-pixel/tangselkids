@@ -1357,17 +1357,20 @@ export default function PlaceDetailPage({ params }: { params: Promise<{ slug: st
           let feeCards:  FeeCard[] = [];
 
           if (place.category === "school") {
+            // Summary cards show a SINGLE figure (the highest of a min–max range) rather
+            // than a "min – max" dash range — easier to scan at a glance.
+            const mx = (a?: number, b?: number) => Math.max(a ?? 0, b ?? 0);
             const fmtUp = place.uangPangkalMin !== undefined
-              ? `Rp ${formatPrice(place.uangPangkalMin)}${place.uangPangkalMax && place.uangPangkalMax !== place.uangPangkalMin ? ` – ${formatPrice(place.uangPangkalMax)}` : ""}`
+              ? `Rp ${formatPrice(mx(place.uangPangkalMin, place.uangPangkalMax))}`
               : "—";
             const fmtSpp = place.priceMin > 0
-              ? `Rp ${formatPrice(place.priceMin)}${place.priceMax && place.priceMax !== place.priceMin ? ` – ${formatPrice(place.priceMax)}` : ""} / bln`
+              ? `Rp ${formatPrice(mx(place.priceMin, place.priceMax))} / bln`
               : "—";
             const fmtAnnual = place.annualFeeMin !== undefined
-              ? `Rp ${formatPrice(place.annualFeeMin)}${place.annualFeeMax && place.annualFeeMax !== place.annualFeeMin ? ` – ${formatPrice(place.annualFeeMax)}` : ""}`
+              ? `Rp ${formatPrice(mx(place.annualFeeMin, place.annualFeeMax))}`
               : null;
             const fmtSppCard = place.priceMin > 0
-              ? `Rp ${formatPrice(place.priceMin)}${place.priceMax && place.priceMax !== place.priceMin ? ` – ${formatPrice(place.priceMax)}` : ""}`
+              ? `Rp ${formatPrice(mx(place.priceMin, place.priceMax))}`
               : "—";
             // Term-billed schools (e.g. ILON, Global Jaya) have no monthly SPP — showing
             // "—" or a derived monthly figure misleads parents. When fee_details flags
@@ -1375,7 +1378,7 @@ export default function PlaceDetailPage({ params }: { params: Promise<{ slug: st
             const fd = place.feeDetails;
             const isTermBilled = fd?.sppPeriod === "term";
             const fmtTermCard = fd?.sppTermMin !== undefined
-              ? `Rp ${formatPrice(fd.sppTermMin)}${fd.sppTermMax && fd.sppTermMax !== fd.sppTermMin ? ` – ${formatPrice(fd.sppTermMax)}` : ""}`
+              ? `Rp ${formatPrice(mx(fd.sppTermMin, fd.sppTermMax))}`
               : "—";
             const sppCardLabel = isTermBilled ? t.pdChipSppTerm : t.pdChipSpp;
             const sppCardValue = isTermBilled ? fmtTermCard : fmtSppCard;

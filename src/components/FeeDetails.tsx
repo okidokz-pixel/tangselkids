@@ -42,11 +42,15 @@ function sectionMeta(label: string): SecMeta {
   return { priority: 4, bg: "#f1f5f9", fg: "#475569", border: "#e2e8f0" };   // other — gray
 }
 
-/** For estimate cards, strip "Est./Sekitar" and collapse a range to "± midpoint". */
+/**
+ * For estimate cards: drop the word "Sekitar"/"Est."/"Mulai"/… and signal the
+ * approximation with a leading "±" instead. A range collapses to "± midpoint";
+ * a single rupiah value just gets the "±" prefix. Non-numeric text is left as-is.
+ */
 function compactAmount(amount: string, estimasi: boolean): string {
   let a = (amount ?? "").trim();
   if (!estimasi) return a;
-  a = a.replace(/^(est\.?|sekitar|kurang lebih|±)\s+/i, "");
+  a = a.replace(/^(est\.?|sekitar|kurang lebih|kira-?kira|perkiraan|mulai(?:\s+dari)?|±|~)\s*/i, "").trim();
   const m = a.match(/^(.*?)(\d[\d.]*)\s*[–-]\s*(?:rp\s*)?(\d[\d.]*)(.*)$/i);
   if (m) {
     const n1 = parseInt(m[2].replace(/\./g, ""), 10);
@@ -57,6 +61,8 @@ function compactAmount(amount: string, estimasi: boolean): string {
       return `± ${/rp/i.test(a) ? "Rp " : ""}${mid.toLocaleString("id-ID")}${unit ? " " + unit : ""}`;
     }
   }
+  // single rupiah/number value → prefix ± (skip pure text like "Hubungi sekolah")
+  if (/\d/.test(a) && /^(rp\s*)?[\d.]/i.test(a)) return `± ${a}`;
   return a;
 }
 
