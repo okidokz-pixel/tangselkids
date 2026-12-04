@@ -1350,9 +1350,11 @@ export default function PlaceDetailPage({ params }: { params: Promise<{ slug: st
 
           // ── Build per-category arrays
           type StrPair = [string, string];
+          type FeeCard = { label: string; value: string; sub: string };
           let heroItems: StrPair[] = [];
           let freeRows:  StrPair[] = [];
           let gatedRows: StrPair[] = [];
+          let feeCards:  FeeCard[] = [];
 
           if (place.category === "school") {
             const fmtUp = place.uangPangkalMin !== undefined
@@ -1364,15 +1366,21 @@ export default function PlaceDetailPage({ params }: { params: Promise<{ slug: st
             const fmtAnnual = place.annualFeeMin !== undefined
               ? `Rp ${formatPrice(place.annualFeeMin)}${place.annualFeeMax && place.annualFeeMax !== place.annualFeeMin ? ` – ${formatPrice(place.annualFeeMax)}` : ""}`
               : null;
+            const fmtSppCard = place.priceMin > 0
+              ? `Rp ${formatPrice(place.priceMin)}${place.priceMax && place.priceMax !== place.priceMin ? ` – ${formatPrice(place.priceMax)}` : ""}`
+              : "—";
             heroItems = [];
             freeRows = [
               [t.pdGrade,      place.grades?.join(", ") ?? "—"],
               [t.pdChipBahasa, place.teachingLanguageDisplay ?? place.bahasa?.join(", ") ?? "—"],
               [t.pdCurriculum, place.curriculum ?? "—"],
               [t.pdStudentsPerClass, place.studentsPerClass !== undefined ? `${place.studentsPerClass} murid` : "—"],
-              [t.pdChipUangPangkal, fmtUp],
-              [t.pdChipSpp, fmtSpp],
-              [t.pdChipAnnualFee, fmtAnnual ?? "—"],
+            ];
+            // The three key fees render as big glanceable cards (not thin rows).
+            feeCards = [
+              { label: t.pdChipUangPangkal, value: fmtUp,            sub: "sekali di awal" },
+              { label: t.pdChipSpp,         value: fmtSppCard,       sub: "per bulan" },
+              { label: t.pdChipAnnualFee,   value: fmtAnnual ?? "—", sub: "per tahun" },
             ];
 
           } else if (place.category === "learning-center") {
@@ -1473,6 +1481,56 @@ export default function PlaceDetailPage({ params }: { params: Promise<{ slug: st
                   {freeRows.map(([label, value]) => (
                     <React.Fragment key={label}>{row(label, value)}</React.Fragment>
                   ))}
+                </div>
+              )}
+
+              {/* Big fee-summary cards (schools) — the three key numbers at a glance */}
+              {feeCards.length > 0 && (
+                <div style={{ marginTop: freeRows.length > 0 ? 12 : 4, marginBottom: 4 }}>
+                  <div style={{
+                    fontFamily: "var(--font-jakarta), sans-serif",
+                    fontSize: 11, fontWeight: 700, color: "#9ca3af",
+                    textTransform: "uppercase", letterSpacing: "0.04em",
+                    margin: "0 2px 7px",
+                  }}>
+                    Ringkasan Biaya{place.tahunBiaya ? ` · ${place.tahunBiaya}` : ""}
+                  </div>
+                  <div style={{
+                    display: "grid",
+                    gridTemplateColumns: "repeat(3, minmax(0, 1fr))",
+                    gap: 8,
+                  }}>
+                    {feeCards.map((c) => (
+                      <div key={c.label} style={{
+                        background: "#f0fdf4",
+                        border: "1px solid #dcfce7",
+                        borderRadius: 12,
+                        padding: "11px 10px",
+                        display: "flex", flexDirection: "column", gap: 3,
+                        minWidth: 0,
+                      }}>
+                        <span style={{
+                          fontFamily: "var(--font-jakarta), sans-serif",
+                          fontSize: 11, fontWeight: 600, color: "#166534", lineHeight: 1.2,
+                        }}>
+                          {c.label}
+                        </span>
+                        <span style={{
+                          fontFamily: "var(--font-jakarta), sans-serif",
+                          fontSize: 18, fontWeight: 800, color: "#0f3d22", lineHeight: 1.1,
+                          wordBreak: "break-word",
+                        }}>
+                          {c.value}
+                        </span>
+                        <span style={{
+                          fontFamily: "var(--font-jakarta), sans-serif",
+                          fontSize: 10.5, color: "#5b8a6d", lineHeight: 1.2,
+                        }}>
+                          {c.sub}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
                 </div>
               )}
 
