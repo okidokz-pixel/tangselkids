@@ -187,17 +187,31 @@ export async function matchSchools(
       .limit(80);
     const rows = (data ?? []) as { slug: string; name: string; search_aliases?: unknown }[];
     const scored = rows
-      .map((r) => ({ slug: r.slug, name: r.name, score: scoreName(r.name, r.search_aliases, parts, searchWords, level) }))
-      .filter((r) => r.score > 0)               // must actually hit a significant word
-      .sort((a, b) => b.score - a.score);
-    return scored.slice(0, limit);
+      .map((r) => {
+        const nameScore = brandScore(r.name, r.search_aliases, parts, searchWords);
+        const levelMatch = level && nameLevel(r.name.toLowerCase()) === level ? 1 : 0;
+        // Name DOMINATES; level is only a tiebreaker between the same brand's per-level
+        // listings. It must never lift a weak name-match above a strong one.
+        return { slug: r.slug, name: r.name, nameScore, score: nameScore * 10 + levelMatch };
+      })
+      .filter((r) => r.nameScore > 0);
+    if (scored.length === 0) return [];
+    // Keep only the strongest brand matches (within one word of the best), dropping
+    // unrelated rows that merely shared a generic word (a city, "college", a level).
+    const topName = Math.max(...scored.map((r) => r.nameScore));
+    return scored
+      .filter((r) => r.nameScore >= topName - 2)
+      .sort((a, b) => b.score - a.score)
+      .slice(0, limit)
+      .map(({ slug, name, score }) => ({ slug, name, score }));
   } catch (e) {
     console.error("[data-updater] match failed:", e);
     return [];
   }
 }
 
-function scoreName(name: string, aliases: unknown, parts: string[], words: string[], level: Level | null): number {
+/** Brand/name-only relevance: significant-word hits + a full-hint substring bonus. */
+function brandScore(name: string, aliases: unknown, parts: string[], words: string[]): number {
   const nl = name.toLowerCase();
   const hay = nl + " " + String(aliases ?? "").toLowerCase();
   let s = 0;
@@ -206,7 +220,6 @@ function scoreName(name: string, aliases: unknown, parts: string[], words: strin
     const pl = p.toLowerCase().replace(/[(),*.]/g, " ").trim();
     if (pl.length >= 4 && nl.includes(pl)) { s += 6; break; }
   }
-  if (level && nameLevel(nl) === level) s += 5;                      // right level among siblings wins
   return s;
 }
 
