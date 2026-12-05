@@ -21,12 +21,6 @@ import { articles, localizeArticle } from "@/lib/articles";
 import { OptimizedImage } from "@/components/OptimizedImage";
 import { fetchPublishedArticles, type DbArticle } from "@/lib/articles-db";
 
-// ─── Photo URLs (replace before launch — see README) ─────────────────────────
-const P = {
-  sekolah: "https://images.unsplash.com/photo-1580582932707-520aed937b7b?w=700&q=80&auto=format&fit=crop",
-  kursus:  "https://images.unsplash.com/photo-1588072432836-e10032774350?w=700&q=80&auto=format&fit=crop",
-};
-
 // ─── Types ────────────────────────────────────────────────────────────────────
 type AreaKey     = "Bintaro" | "BSD" | "Tangerang" | "Semua";
 type CategoryKey = "sekolah" | "kursus";
@@ -374,7 +368,7 @@ function HeroSearch() {
               display: "flex", alignItems: "center",
             }}>
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none"
-                stroke="#2e8a5a" strokeWidth="2.4"
+                stroke="#94a3b8" strokeWidth="2.2"
                 strokeLinecap="round" strokeLinejoin="round">
                 <circle cx="11" cy="11" r="7" /><path d="M21 21l-4.35-4.35" />
               </svg>
@@ -383,42 +377,46 @@ function HeroSearch() {
               type="text"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder={lang === "id" ? "Ketik apa saja — sekolah, harga, lokasi…" : "Type anything — school, price, area…"}
+              placeholder={lang === "id" ? "Sekolah, harga, lokasi…" : "School, price, area…"}
               style={{
                 width: "100%", boxSizing: "border-box",
-                padding: "15px 88px 15px 46px",
-                borderRadius: showDropdown ? "16px 16px 0 0" : 999,
-                border: "2px solid #2e8a5a",
-                borderBottom: showDropdown ? "none" : "2px solid #2e8a5a",
+                padding: "14px 54px 14px 44px",
+                borderRadius: showDropdown ? "14px 14px 0 0" : 14,
+                border: "1px solid rgba(15,23,42,0.14)",
+                borderBottom: showDropdown ? "none" : "1px solid rgba(15,23,42,0.14)",
                 background: "#fff",
-                color: "#0e1d4f", fontSize: 13.5,
+                color: "#0e1d4f", fontSize: 14,
                 fontFamily: "var(--font-jakarta), sans-serif",
                 outline: "none",
-                boxShadow: "0 6px 20px rgba(46,138,90,0.18)",
+                boxShadow: "0 2px 10px rgba(15,23,42,0.05)",
               }}
             />
             <button
               type="button"
+              aria-label={lang === "id" ? "Cari" : "Search"}
               onClick={() => runSmartSearch(query.trim())}
               onTouchEnd={(e) => { e.preventDefault(); runSmartSearch(query.trim()); }}
               style={{
-                position: "absolute", right: 6, top: "50%", transform: "translateY(-50%)",
-                padding: "10px 20px", borderRadius: 999, border: "none",
-                background: "#2e8a5a", color: "#fff", fontSize: 14, fontWeight: 700,
-                fontFamily: "var(--font-jakarta), sans-serif",
+                position: "absolute", right: 8, top: "50%", transform: "translateY(-50%)",
+                width: 34, height: 34, borderRadius: 999, border: "none",
+                background: "#0e1d4f", color: "#fff",
+                display: "flex", alignItems: "center", justifyContent: "center",
                 cursor: "pointer", touchAction: "manipulation", WebkitTapHighlightColor: "transparent",
               }}
             >
-              {lang === "id" ? "Cari" : "Search"}
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff"
+                strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                <line x1="4" y1="12" x2="19" y2="12" /><path d="M13 6l6 6-6 6" />
+              </svg>
             </button>
           </div>
         </form>
 
         {/* Example chips — one-tap smart-search demos (hidden while typing) */}
         {!showDropdown && (
-          <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", marginTop: 12 }}>
-            <span style={{ fontSize: 12, fontWeight: 600, color: "#94a3b8", fontFamily: "var(--font-jakarta), sans-serif" }}>
-              ✨ {lang === "id" ? "Coba:" : "Try:"}
+          <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap", marginTop: 10 }}>
+            <span style={{ fontSize: 12.5, fontWeight: 500, color: "#94a3b8", fontFamily: "var(--font-jakarta), sans-serif" }}>
+              {lang === "id" ? "Coba:" : "Try:"}
             </span>
             {EXAMPLE_CHIPS[lang].map((c) => (
               <button
@@ -427,12 +425,12 @@ function HeroSearch() {
                 onClick={() => runSmartSearch(c)}
                 onTouchEnd={(e) => { e.preventDefault(); runSmartSearch(c); }}
                 style={{
-                  padding: "3px 12px", borderRadius: 999,
-                  border: "1px solid rgba(46,138,90,0.35)",
-                  background: "rgba(46,138,90,0.08)",
-                  color: "#2e8a5a", fontSize: 12, fontWeight: 600,
+                  padding: 0, border: "none", background: "none",
+                  color: "#2e8a5a", fontSize: 12.5, fontWeight: 700,
                   fontFamily: "var(--font-jakarta), sans-serif",
                   cursor: "pointer", whiteSpace: "nowrap",
+                  textDecoration: "underline", textDecorationColor: "rgba(46,138,90,0.4)",
+                  textUnderlineOffset: 3,
                   touchAction: "manipulation", WebkitTapHighlightColor: "transparent",
                 }}
               >
@@ -769,215 +767,298 @@ function Masthead({ userInitial }: { userInitial: string }) {
   );
 }
 
-// ─── FeatureSquare ────────────────────────────────────────────────────────────
-function FeatureSquare({
-  title, count, sub, photo, tone, accent, expanded, onToggle, animDelay = "0s",
+// ─── Watermark line-art (faint illustration behind each bar) ──────────────────
+const HouseMark = (
+  <svg width="120" height="120" viewBox="0 0 24 24" fill="none" stroke="#fff"
+    strokeWidth="1.1" strokeLinecap="round" strokeLinejoin="round">
+    <path d="M3 11l9-7 9 7" /><path d="M5 10v10h14V10" />
+    <path d="M10 20v-6h4v6" /><path d="M9 7h6" />
+  </svg>
+);
+const BookMark = (
+  <svg width="120" height="120" viewBox="0 0 24 24" fill="none" stroke="#fff"
+    strokeWidth="1.1" strokeLinecap="round" strokeLinejoin="round">
+    <path d="M3 5h7a2 2 0 012 2v12a1.5 1.5 0 00-1.5-1.5H3V5z" />
+    <path d="M21 5h-7a2 2 0 00-2 2v12a1.5 1.5 0 011.5-1.5H21V5z" />
+  </svg>
+);
+
+// ─── FeatureBar — full-width solid bar; expands to reveal the QuickFilterPanel ─
+function FeatureBar({
+  title, chips, count, bg, countColor, mark, expanded, faded, onToggle, children,
 }: {
-  title: string; count: number; sub: string;
-  photo: string; tone: string; accent: string;
-  expanded: boolean; onToggle: () => void;
-  animDelay?: string;
+  title: string; chips: string; count: number;
+  bg: string; countColor: string; mark: React.ReactNode;
+  expanded: boolean; faded: boolean; onToggle: () => void;
+  children?: React.ReactNode;
 }) {
   const { t } = useLang();
-  useEffect(() => {
-    const id = "chev-nudge-keyframe";
-    let style = document.getElementById(id) as HTMLStyleElement | null;
-    if (!style) { style = document.createElement("style"); style.id = id; document.head.appendChild(style); }
-    style.textContent = "@keyframes chevNudge{0%,100%{transform:translateX(0)}8%{transform:translateX(4px)}16%{transform:translateX(0)}24%{transform:translateX(4px)}32%{transform:translateX(0)}40%{transform:translateX(4px)}48%{transform:translateX(0)}}";
-    // Restart animation now that the keyframe exists
-    document.querySelectorAll<HTMLSpanElement>("[data-chev]").forEach(el => {
-      const delay = el.dataset.chev ?? "0s";
-      el.style.animation = "none";
-      el.getBoundingClientRect();
-      el.style.animation = `chevNudge 3s ease-in-out ${delay} infinite`;
-    });
-  }, []);
   return (
-    <Pressable onClick={onToggle} scale={0.97} style={{
-      aspectRatio: "1/1.1", borderRadius: 6, position: "relative",
-      overflow: "clip",   /* clip not hidden — iOS touch-safe */
-      border: expanded ? `1.5px solid ${accent}` : "1px solid rgba(15,23,42,0.18)",
-      boxShadow: expanded
-        ? `0 14px 30px ${accent}55`
-        : "0 12px 28px rgba(15,23,42,0.12)",
-      transition: "border-color .25s ease, box-shadow .25s ease",
-      width: "100%",
+    <div style={{
+      borderRadius: 18, background: bg, position: "relative", overflow: "clip",
+      opacity: faded ? 0.5 : 1,
+      boxShadow: expanded ? "0 18px 36px rgba(15,23,42,0.24)" : "0 10px 24px rgba(15,23,42,0.14)",
+      transition: "opacity .3s ease, box-shadow .3s ease",
     }}>
-      {/* photo */}
-      <OptimizedImage src={photo} alt={title} fill sizes="(max-width: 480px) 45vw, 200px" style={{
-        objectFit: "cover",
-        transition: "transform .6s cubic-bezier(.2,.7,.3,1)",
-        transform: expanded ? "scale(1.08)" : "scale(1)",
-      }} />
-      {/* tone overlay */}
+      {/* faint watermark illustration */}
       <div style={{
-        position: "absolute", inset: 0,
-        background: tone, mixBlendMode: "multiply",
-      }} />
-      {/* bottom darken */}
-      <div style={{
-        position: "absolute", inset: 0,
-        background: "linear-gradient(180deg, rgba(0,0,0,0) 35%, rgba(0,0,0,0.55) 100%)",
-      }} />
-      {/* content layer — anchored to bottom */}
-      <div style={{
-        position: "absolute", inset: 0,
-        padding: "14px 14px 16px", boxSizing: "border-box",
-        color: "#fff",
-        display: "flex", flexDirection: "column", justifyContent: "space-between",
-      }}>
-        {/* top-left subhead */}
-        <div style={{
-          fontSize: 11, fontWeight: 800, letterSpacing: 1.2,
-          color: "rgba(255,255,255,0.8)", textTransform: "uppercase",
-          alignSelf: "flex-start",
-        }}>
-          {t.homeAltFeatureKicker}
-        </div>
-        {/* bottom content */}
-        <div>
-        <div style={{
-          fontFamily: "var(--font-fraunces), Georgia, serif",
-          fontWeight: 700, fontSize: 28, letterSpacing: -0.5, lineHeight: 1,
-        }}>{title}</div>
-        <div style={{
-          fontSize: 10.5, opacity: 0.92, marginTop: 6, lineHeight: 1.35,
-          maxHeight: expanded ? 60 : 28, overflow: "hidden",
-          transition: "max-height .35s ease",
-        }}>{sub}</div>
-        <div style={{
-          marginTop: 8, display: "flex", alignItems: "center",
-          justifyContent: "space-between",
-          paddingTop: 8, borderTop: "1px solid rgba(255,255,255,0.28)",
-        }}>
+        position: "absolute", top: -14, right: -8, opacity: 0.12,
+        pointerEvents: "none",
+      }}>{mark}</div>
+
+      {/* header — tap to toggle */}
+      <Pressable onClick={onToggle} scale={0.985} style={{ width: "100%", padding: "15px 16px" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <div style={{
+              fontSize: 10, fontWeight: 800, letterSpacing: 1.4,
+              color: "rgba(255,255,255,0.55)", textTransform: "uppercase",
+            }}>{t.homeAltFeatureKicker}</div>
+            <div style={{
+              fontFamily: "var(--font-fraunces), Georgia, serif",
+              fontWeight: 700, fontSize: 26, letterSpacing: -0.5, lineHeight: 1.05,
+              color: "#fff", marginTop: 3,
+            }}>{title}</div>
+            <div style={{
+              fontSize: 11, color: "rgba(255,255,255,0.72)", marginTop: 5,
+              whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis",
+            }}>{chips}</div>
+          </div>
+
+          {/* count — hidden on the currently-expanded bar */}
+          {!expanded && (
+            <div style={{ textAlign: "right", flexShrink: 0 }}>
+              <div style={{
+                fontFamily: "var(--font-fraunces), Georgia, serif",
+                fontSize: 26, fontWeight: 700, lineHeight: 1, color: countColor,
+              }}>{count}</div>
+              <div style={{ fontSize: 10, fontWeight: 700, color: "rgba(255,255,255,0.65)", marginTop: 3 }}>
+                {t.homeAltTempatUnit}
+              </div>
+            </div>
+          )}
+
+          {/* chevron circle — rotates down when expanded */}
           <span style={{
-            fontFamily: "var(--font-fraunces), Georgia, serif",
-            fontSize: 20, fontWeight: 700, color: accent,
-          }}>
-            {count}
-            <span style={{ fontSize: 10.5, opacity: 0.95, fontWeight: 700, marginLeft: 4 }}>
-              {t.homeAltTempatUnit}
-            </span>
-          </span>
-          <span data-chev={animDelay} style={{
-            width: 26, height: 26, borderRadius: 999, background: "#fff7ec",
-            display: "flex", alignItems: "center", justifyContent: "center",
+            width: 36, height: 36, borderRadius: 999, background: "#fff",
+            display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0,
             transform: expanded ? "rotate(90deg)" : "rotate(0)",
             transition: "transform .3s ease",
-            animation: expanded ? "none" : `chevNudge 3s ease-in-out ${animDelay} infinite`,
           }}>
-            <Chev size={13} color="#0e1d4f" stroke={2.2} />
+            <Chev size={16} color="#0e1d4f" stroke={2.4} />
           </span>
         </div>
+      </Pressable>
+
+      {/* expandable panel */}
+      <div style={{
+        maxHeight: expanded ? 680 : 0,
+        opacity: expanded ? 1 : 0,
+        overflow: "clip",
+        transition: "max-height .42s ease, opacity .3s ease",
+      }}>
+        <div style={{ padding: "0 10px 10px" }}>
+          <div style={{ background: "#fff", borderRadius: 14, padding: "14px 14px 16px" }}>
+            {children}
+          </div>
         </div>
       </div>
+    </div>
+  );
+}
+
+// ─── QuickFilter pill + rail (used inside the white panel) ─────────────────────
+function QFPill({ active, onClick, children }: {
+  active: boolean; onClick: () => void; children: React.ReactNode;
+}) {
+  return (
+    <Pressable scale={0.94} onClick={onClick} style={{
+      flexShrink: 0, padding: "8px 13px", borderRadius: 999,
+      border: active ? "1px solid #0e1d4f" : "1px solid rgba(15,23,42,0.12)",
+      background: active ? "#0e1d4f" : "#f4f6fa",
+      display: "flex", flexDirection: "column", gap: 1, alignItems: "flex-start",
+      transition: "background .18s ease, border-color .18s ease",
+    }}>
+      {children}
     </Pressable>
   );
 }
 
-// ─── AreaPills ────────────────────────────────────────────────────────────────
-function AreaPills({
-  category, value, onPick, areas,
-}: {
-  category: CategoryKey;
-  value: AreaKey | null;
-  onPick: (k: AreaKey) => void;
-  areas: { key: AreaKey; counts: Record<CategoryKey, number> }[];
-}) {
-  const { t } = useLang();
+function QFRail({ label, children }: { label: string; children: React.ReactNode }) {
   const railRef = useRef<HTMLDivElement>(null);
   const [canL, setCanL] = useState(false);
   const [canR, setCanR] = useState(true);
-
-  const updateArrows = () => {
-    const el = railRef.current;
-    if (!el) return;
+  const update = () => {
+    const el = railRef.current; if (!el) return;
     setCanL(el.scrollLeft > 4);
     setCanR(el.scrollLeft + el.clientWidth < el.scrollWidth - 4);
   };
-
-  useEffect(() => {
-    const id = requestAnimationFrame(updateArrows);
-    return () => cancelAnimationFrame(id);
-  }, [category, areas.length]);
-
-  const nudge = (dir: number) => {
-    const el = railRef.current;
-    if (!el) return;
-    el.scrollBy({ left: dir * 140, behavior: "smooth" });
-  };
-
+  useEffect(() => { const id = requestAnimationFrame(update); return () => cancelAnimationFrame(id); }, []);
+  const nudge = (d: number) => railRef.current?.scrollBy({ left: d * 150, behavior: "smooth" });
   return (
     <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-      <div style={{ flexShrink: 0, fontSize: 9, fontWeight: 800, letterSpacing: 0.5, color: "#94a3b8", lineHeight: 1.35, whiteSpace: "pre-line" }}>
-        {t.homeAltAreaWhere.replace(" ", "\n")}
-      </div>
+      <div style={{
+        flexShrink: 0, width: 44, fontSize: 9, fontWeight: 800, letterSpacing: 0.4,
+        color: "#94a3b8", lineHeight: 1.25, textTransform: "uppercase",
+      }}>{label}</div>
       <div style={{ position: "relative", flex: 1, minWidth: 0 }}>
-        {/* scrollable rail */}
-        <div
-          ref={railRef}
-          onScroll={updateArrows}
-          className="tk-age-rail"
-          style={{
-            display: "flex", gap: 8,
-            overflowX: "auto", overflowY: "hidden",
-            padding: "4px 2px 2px",
-            scrollbarWidth: "none",
-            margin: "0 -22px 0 0",
-            paddingLeft: 0, paddingRight: 22,
-          } as React.CSSProperties}
-        >
-          {areas.map((a) => {
-            const active = value === a.key;
-            const displayLabel = a.key === "Semua" ? t.homeAltAreaAll : a.key;
-            return (
-              <Pressable
-                key={a.key}
-                scale={0.94}
-                onClick={() => onPick(a.key)}
-                style={{
-                  flexShrink: 0,
-                  padding: "10px 16px",
-                  borderRadius: 999,
-                  border: active
-                    ? "1px solid #0e1d4f"
-                    : "1px solid rgba(15,23,42,0.14)",
-                  background: active ? "#0e1d4f" : "#fff",
-                  display: "flex", alignItems: "center",
-                  justifyContent: "center", gap: 5,
-                  transition: "background .2s ease, border-color .2s ease",
-                }}
-              >
-                <span style={{
-                  fontFamily: "var(--font-fraunces), Georgia, serif",
-                  fontSize: 15.5, fontWeight: 700, letterSpacing: -0.2,
-                  color: active ? "#fff" : "#0e1d4f",
-                  whiteSpace: "nowrap",
-                }}>
-                  {displayLabel}
-                </span>
-                <span style={{
-                  fontSize: 10, fontWeight: 700,
-                  color: active ? "rgba(255,255,255,0.8)" : "#94a3b8",
-                  fontVariantNumeric: "tabular-nums",
-                }}>
-                  {a.counts[category]}
-                </span>
-              </Pressable>
-            );
-          })}
+        <div ref={railRef} onScroll={update} className="tk-age-rail" style={{
+          display: "flex", gap: 8, overflowX: "auto", overflowY: "hidden",
+          padding: "2px 0", scrollbarWidth: "none",
+          margin: "0 -14px 0 0", paddingRight: 14,
+        } as React.CSSProperties}>
+          {children}
         </div>
-
-        {/* edge fade — right */}
         <div style={{
-          position: "absolute", top: 0, bottom: 0, right: -22, width: 28,
-          background: "linear-gradient(270deg, #f6f1e8, rgba(246,241,232,0))",
+          position: "absolute", top: 0, bottom: 0, right: -14, width: 24,
+          background: "linear-gradient(270deg,#fff,rgba(255,255,255,0))",
           opacity: canR ? 1 : 0, transition: "opacity .2s", pointerEvents: "none",
         }} />
-
         <RailArrow side="left"  show={canL} onClick={() => nudge(-1)} />
         <RailArrow side="right" show={canR} onClick={() => nudge(1)}  />
       </div>
+    </div>
+  );
+}
+
+// ─── QuickFilterPanel — in-box filter rows + single CTA ───────────────────────
+function QuickFilterPanel({
+  category, schools, lcs, areas, area, setArea, grade, setGrade, opt3, setOpt3,
+}: {
+  category: CategoryKey;
+  schools: Place[]; lcs: Place[];
+  areas: { key: AreaKey; counts: Record<CategoryKey, number> }[];
+  area: AreaKey | null; setArea: (a: AreaKey | null) => void;
+  grade: string | null; setGrade: (g: string | null) => void;
+  opt3: string | null; setOpt3: (o: string | null) => void;
+}) {
+  const { lang, t } = useLang();
+  const isSchool = category === "sekolah";
+  const areaKey: AreaKey = area ?? "Semua";
+  const areaParam = areaKey === "Semua" ? "all" : areaKey.toLowerCase();
+
+  const courseTypes = [
+    { value: "Bahasa Inggris",   label: t.courseTypeEnglish },
+    { value: "Matematika",       label: t.courseTypeMath },
+    { value: "Seni Rupa",        label: t.courseTypeArts },
+    { value: "Musik & Vokal",    label: t.courseTypeMusic },
+    { value: "Coding / Robotik", label: t.courseTypeCoding },
+    { value: "Tari & Balet",     label: t.courseTypeDance },
+    { value: "Gimnastik",        label: t.courseTypeGymnastics },
+  ];
+  const lcAgeBucketKey: Record<string, string> = { Toddler: "0-3", Kids: "4-8", Tween: "9-12", Teen: "13+" };
+
+  const resultCount = isSchool
+    ? schools.filter(p =>
+        matchesArea(p.area, areaKey) &&
+        (!grade || p.jenjang === grade) &&
+        (!opt3 || p.bahasa?.includes(opt3))
+      ).length
+    : lcs.filter(p =>
+        matchesArea(p.area, areaKey) &&
+        (!grade || matchesLCAgeGroup(p.ageRange, grade)) &&
+        (!opt3 || p.courseTypes?.includes(opt3))
+      ).length;
+
+  function goResults() {
+    if (isSchool) {
+      const g = grade ? `grade=${grade}&` : "";
+      const b = opt3 ? `&bhs=${encodeURIComponent(opt3)}` : "";
+      window.location.href = `/schools?${g}area=${areaParam}${b}&view=results`;
+    } else {
+      const a = grade ? `age=${lcAgeBucketKey[grade] ?? grade}&` : "";
+      const c = opt3 ? `&course=${encodeURIComponent(opt3)}` : "";
+      window.location.href = `/learning-centers?${a}area=${areaParam}${c}&view=results`;
+    }
+  }
+
+  const band = isSchool ? SCHOOL_LEVELS_DATA[lang] : LC_AGE_BANDS[lang];
+  const pillLabel = (active: boolean): React.CSSProperties => ({
+    fontFamily: "var(--font-fraunces), Georgia, serif",
+    fontSize: 14, fontWeight: 700, letterSpacing: -0.2,
+    color: active ? "#fff" : "#0e1d4f", whiteSpace: "nowrap",
+  });
+  const pillSub = (active: boolean): React.CSSProperties => ({
+    fontSize: 9.5, fontWeight: 600, whiteSpace: "nowrap",
+    color: active ? "rgba(255,255,255,0.72)" : "#94a3b8",
+  });
+
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 11 }}>
+      {/* DI MANA */}
+      <QFRail label={t.homeAltAreaWhere}>
+        {areas.map(a => {
+          const active = areaKey === a.key;
+          const label = a.key === "Semua" ? t.homeAltAreaAll : a.key;
+          return (
+            <QFPill key={a.key} active={active} onClick={() => setArea(active ? null : a.key)}>
+              <div style={{ display: "flex", alignItems: "center", gap: 5 }}>
+                <span style={pillLabel(active)}>{label}</span>
+                <span style={pillSub(active)}>{a.counts[category]}</span>
+              </div>
+            </QFPill>
+          );
+        })}
+      </QFRail>
+
+      {/* JENJANG / USIA */}
+      <QFRail label={isSchool ? (lang === "id" ? "JENJANG" : "LEVEL") : (lang === "id" ? "USIA" : "AGE")}>
+        {band.map(b => {
+          const n = isSchool ? countSchoolByGrade(b.key, areaKey, schools) : countLCByAge(b.key, areaKey, lcs);
+          const active = grade === b.key;
+          const main = isSchool ? b.label : b.sub;
+          const sub = isSchool ? b.sub : b.label;
+          return (
+            <QFPill key={b.key} active={active} onClick={() => setGrade(active ? null : b.key)}>
+              <div style={{ display: "flex", alignItems: "center", gap: 5 }}>
+                <span style={{ width: 6, height: 6, borderRadius: 999, background: b.dot, flexShrink: 0 }} />
+                <span style={pillLabel(active)}>{main}</span>
+              </div>
+              <span style={pillSub(active)}>{sub} · {n}</span>
+            </QFPill>
+          );
+        })}
+      </QFRail>
+
+      {/* BAHASA / JENIS */}
+      <QFRail label={isSchool ? "BAHASA" : (lang === "id" ? "JENIS" : "TYPE")}>
+        <QFPill active={opt3 === null} onClick={() => setOpt3(null)}>
+          <span style={pillLabel(opt3 === null)}>{isSchool ? t.homeAltSchoolLangAll : t.homeAltCourseTypeAll}</span>
+        </QFPill>
+        {isSchool
+          ? BAHASA_LIST.map(key => (
+              <QFPill key={key} active={opt3 === key} onClick={() => setOpt3(opt3 === key ? null : key)}>
+                <span style={pillLabel(opt3 === key)}>{BAHASA_PILL_LABELS[lang][key] ?? key}</span>
+              </QFPill>
+            ))
+          : courseTypes.map(({ value, label }) => (
+              <QFPill key={value} active={opt3 === value} onClick={() => setOpt3(opt3 === value ? null : value)}>
+                <span style={pillLabel(opt3 === value)}>{label}</span>
+              </QFPill>
+            ))}
+      </QFRail>
+
+      {/* CTA */}
+      <button
+        onClick={goResults}
+        onTouchEnd={(e) => { e.preventDefault(); goResults(); }}
+        style={{
+          marginTop: 3, width: "100%", padding: "12px 16px", borderRadius: 11,
+          background: "#f6a623", border: "none", color: "#0e1d4f",
+          fontFamily: "var(--font-fraunces), Georgia, serif",
+          fontSize: 15, fontWeight: 800, letterSpacing: -0.2,
+          cursor: "pointer", touchAction: "manipulation", WebkitTapHighlightColor: "transparent",
+          display: "flex", alignItems: "center", justifyContent: "center", gap: 7,
+        }}
+      >
+        {lang === "id"
+          ? `Lihat ${resultCount} ${isSchool ? "sekolah" : "tempat"}`
+          : `See ${resultCount} ${isSchool ? "schools" : "places"}`}
+        <svg width="16" height="11" viewBox="0 0 16 10" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <line x1="0" y1="5" x2="13" y2="5" stroke="#0e1d4f" strokeWidth="1.9" strokeLinecap="round"/>
+          <path d="M9 1L13.5 5L9 9" stroke="#0e1d4f" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" fill="none"/>
+        </svg>
+      </button>
     </div>
   );
 }
@@ -1054,624 +1135,13 @@ const BAHASA_PILL_LABELS: Record<"id" | "en", Record<string, string>> = {
   },
 };
 
-// ─── CourseTypePills ──────────────────────────────────────────────────────────
-function CourseTypePills({
-  ageKey, area, lcs,
-}: {
-  ageKey: string;
-  area: AreaKey;
-  lcs: Place[];
-}) {
-  const { lang, t } = useLang();
-  const areaParam = area === "Semua" ? "all" : area.toLowerCase();
-  const railRef = useRef<HTMLDivElement>(null);
-  const [canL, setCanL] = useState(false);
-  const [canR, setCanR] = useState(true);
-  const [selectedCourse, setSelectedCourse] = useState<string | null | "ALL">(null);
-
-  const updateArrows = () => {
-    const el = railRef.current;
-    if (!el) return;
-    setCanL(el.scrollLeft > 4);
-    setCanR(el.scrollLeft + el.clientWidth < el.scrollWidth - 4);
-  };
-
-  useEffect(() => {
-    const id = requestAnimationFrame(updateArrows);
-    return () => cancelAnimationFrame(id);
-  }, [ageKey, area]);
-
-  useEffect(() => {
-    if (!selectedCourse || !railRef.current) return;
-    const selected = railRef.current.querySelector<HTMLElement>("[data-course-selected='true']");
-    if (selected) {
-      const railRect = railRef.current.getBoundingClientRect();
-      const elRect = selected.getBoundingClientRect();
-      if (elRect.right > railRect.right || elRect.left < railRect.left) {
-        selected.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "nearest" });
-      }
-    }
-  }, [selectedCourse]);
-
-  const nudge = (dir: number) => {
-    railRef.current?.scrollBy({ left: dir * 140, behavior: "smooth" });
-  };
-
-  const courseTypes: { value: string; label: string }[] = [
-    { value: "Bahasa Inggris",  label: t.courseTypeEnglish },
-    { value: "Matematika",      label: t.courseTypeMath },
-    { value: "Seni Rupa",       label: t.courseTypeArts },
-    { value: "Musik & Vokal",   label: t.courseTypeMusic },
-    { value: "Coding / Robotik", label: t.courseTypeCoding },
-    { value: "Tari & Balet",    label: t.courseTypeDance },
-    { value: "Gimnastik",       label: t.courseTypeGymnastics },
-  ];
-
-  function countByCourse(course: string | null): number {
-    return lcs.filter(p =>
-      matchesLCAgeGroup(p.ageRange, ageKey) &&
-      matchesArea(p.area, area) &&
-      (course === null || p.courseTypes?.includes(course))
-    ).length;
-  }
-
-  const lcAgeBucketKey: Record<string, string> = { Toddler: "0-3", Kids: "4-8", Tween: "9-12", Teen: "13+" };
-  const ageBucket = lcAgeBucketKey[ageKey] ?? ageKey;
-
-  function goResults(course: string | null) {
-    const q = course ? `&course=${encodeURIComponent(course)}` : "";
-    window.location.href = `/learning-centers?age=${ageBucket}&area=${areaParam}${q}&view=results`;
-  }
-
-  function goFilter(course: string | null) {
-    const q = course ? `&course=${encodeURIComponent(course)}` : "";
-    window.location.href = `/learning-centers?age=${ageBucket}&area=${areaParam}${q}`;
-  }
-
-  const pillStyle: React.CSSProperties = {
-    flexShrink: 0,
-    padding: "10px 14px",
-    borderRadius: 999,
-    border: "1px solid rgba(15,23,42,0.14)",
-    background: "#fff",
-    display: "flex", alignItems: "center", gap: 5, justifyContent: "center",
-  };
-  const labelStyle: React.CSSProperties = {
-    fontFamily: "var(--font-fraunces), Georgia, serif",
-    fontSize: 15, fontWeight: 700, letterSpacing: -0.2, color: "#0e1d4f",
-    whiteSpace: "nowrap",
-  };
-
-  return (
-    <div style={{ display: "flex", flexDirection: "column" }}>
-      {/* Label + scrollable rail row */}
-      <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-        <div style={{ flexShrink: 0, fontSize: 9, fontWeight: 800, letterSpacing: 0.5, color: "#94a3b8", lineHeight: 1.35, whiteSpace: "pre-line" }}>
-          {t.filterCourseType.toUpperCase().replace(" ", "\n")}
-        </div>
-        <div style={{ position: "relative", flex: 1, minWidth: 0 }}>
-          <div
-            ref={railRef}
-            onScroll={updateArrows}
-            className="tk-age-rail"
-            style={{
-              display: "flex", gap: 8,
-              overflowX: "auto", overflowY: "hidden",
-              paddingTop: 0, paddingBottom: 0,
-              paddingLeft: 0, paddingRight: 22,
-              scrollbarWidth: "none",
-              margin: "0 -22px 0 0",
-            } as React.CSSProperties}
-          >
-            <Pressable scale={0.94} onClick={() => setSelectedCourse("ALL")}
-              data-course-selected={selectedCourse === "ALL" ? "true" : undefined}
-              style={{
-                ...pillStyle,
-                border: selectedCourse === "ALL" ? "1px solid #0e1d4f" : pillStyle.border,
-                background: selectedCourse === "ALL" ? "#0e1d4f" : pillStyle.background,
-              }}>
-              <span style={{ ...labelStyle, color: selectedCourse === "ALL" ? "#fff" : labelStyle.color }}>{t.homeAltCourseTypeAll}</span>
-            </Pressable>
-            {courseTypes.map(({ value, label }) => (
-              <Pressable key={value} scale={0.94} onClick={() => setSelectedCourse(value)}
-                data-course-selected={selectedCourse === value ? "true" : undefined}
-                style={{
-                  ...pillStyle,
-                  border: selectedCourse === value ? "1px solid #0e1d4f" : pillStyle.border,
-                  background: selectedCourse === value ? "#0e1d4f" : pillStyle.background,
-                }}>
-                <span style={{ ...labelStyle, color: selectedCourse === value ? "#fff" : labelStyle.color }}>{label}</span>
-              </Pressable>
-            ))}
-          </div>
-          <div style={{
-            position: "absolute", top: 0, bottom: 0, right: -22, width: 28,
-            background: "linear-gradient(270deg, #f6f1e8, rgba(246,241,232,0))",
-            opacity: canR ? 1 : 0, transition: "opacity .2s", pointerEvents: "none",
-          }} />
-          <RailArrow side="left"  show={canL} onClick={() => nudge(-1)} />
-          <RailArrow side="right" show={canR} onClick={() => nudge(1)}  />
-        </div>
-      </div>
-
-      {/* CTA row — slides in below after a course type is tapped */}
-      <div style={{
-        marginTop: selectedCourse ? 8 : 0,
-        maxHeight: selectedCourse ? 60 : 0,
-        opacity: selectedCourse ? 1 : 0,
-        overflow: "clip",
-        transition: "max-height .35s ease, opacity .25s ease, margin-top .25s ease",
-      }}>
-        {selectedCourse && (() => {
-          const course = selectedCourse === "ALL" ? null : selectedCourse;
-          const n = countByCourse(course);
-          return (
-            <div style={{ display: "flex", alignItems: "center", gap: 10, paddingTop: 2 }}>
-              <button
-                onClick={() => goFilter(course)}
-                onTouchEnd={(e) => { e.preventDefault(); goFilter(course); }}
-                style={{
-                  background: "none", border: "none", padding: 0,
-                  fontSize: 12, fontWeight: 600, color: "#64748b",
-                  textDecoration: "underline", textDecorationStyle: "dotted",
-                  textUnderlineOffset: 3, cursor: "pointer",
-                  whiteSpace: "nowrap", flexShrink: 0,
-                  touchAction: "manipulation", WebkitTapHighlightColor: "transparent",
-                }}
-              >
-                {lang === "id" ? "Filter lebih dalam?" : "More filters?"}
-              </button>
-              <button
-                onClick={() => goResults(course)}
-                onTouchEnd={(e) => { e.preventDefault(); goResults(course); }}
-                style={{
-                  flex: 1,
-                  padding: "10px 16px",
-                  borderRadius: 999,
-                  background: "#2e8a5a",
-                  border: "none",
-                  color: "#fff",
-                  fontFamily: "var(--font-fraunces), Georgia, serif",
-                  fontSize: 14, fontWeight: 700, letterSpacing: -0.2,
-                  cursor: "pointer",
-                  whiteSpace: "nowrap",
-                  touchAction: "manipulation", WebkitTapHighlightColor: "transparent",
-                  transition: "background .15s ease",
-                  display: "flex", alignItems: "center", justifyContent: "center", gap: 6,
-                }}
-              >
-                {lang === "id" ? `Tampilkan ${n} Tempat` : `Show ${n} Places`}
-                <span className="rail-arrow-icon" style={{ display: "flex", alignItems: "center" }}>
-                  <svg width="16" height="10" viewBox="0 0 16 10" fill="none" xmlns="http://www.w3.org/2000/svg">
-                    <line x1="0" y1="5" x2="13" y2="5" stroke="white" strokeWidth="1.8" strokeLinecap="round"/>
-                    <path d="M9 1L13.5 5L9 9" stroke="white" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" fill="none"/>
-                  </svg>
-                </span>
-              </button>
-            </div>
-          );
-        })()}
-      </div>
-    </div>
-  );
-}
-
-// ─── LangPills ────────────────────────────────────────────────────────────────
-function LangPills({
-  grade, area, schools,
-}: {
-  grade: string;
-  area: AreaKey;
-  schools: Place[];
-}) {
-  const { lang, t } = useLang();
-  const areaParam = area === "Semua" ? "all" : area.toLowerCase();
-  const labelMap = BAHASA_PILL_LABELS[lang];
-  const [selectedLang, setSelectedLang] = useState<string | null | "ALL">(null);
-  const railRef = useRef<HTMLDivElement>(null);
-  const [canL, setCanL] = useState(false);
-  const [canR, setCanR] = useState(true);
-
-  const updateArrows = () => {
-    const el = railRef.current;
-    if (!el) return;
-    setCanL(el.scrollLeft > 4);
-    setCanR(el.scrollLeft + el.clientWidth < el.scrollWidth - 4);
-  };
-
-  useEffect(() => {
-    const id = requestAnimationFrame(updateArrows);
-    return () => cancelAnimationFrame(id);
-  }, [grade, area]);
-
-  // Scroll selected pill into view when language changes
-  useEffect(() => {
-    if (!selectedLang || !railRef.current) return;
-    const rail = railRef.current;
-    const selected = rail.querySelector<HTMLElement>("[data-lang-selected='true']");
-    if (selected) {
-      const railRect = rail.getBoundingClientRect();
-      const elRect = selected.getBoundingClientRect();
-      if (elRect.right > railRect.right || elRect.left < railRect.left) {
-        selected.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "nearest" });
-      }
-    }
-  }, [selectedLang]);
-
-  const nudge = (dir: number) => {
-    railRef.current?.scrollBy({ left: dir * 140, behavior: "smooth" });
-  };
-
-  function countByLang(bhs: string | null): number {
-    return schools.filter(p =>
-      p.jenjang === grade &&
-      (area === "Semua" || p.area === area) &&
-      (bhs === null || p.bahasa?.includes(bhs))
-    ).length;
-  }
-
-  function goResults(bhs: string | null) {
-    const q = bhs ? `&bhs=${encodeURIComponent(bhs)}` : "";
-    window.location.href = `/schools?grade=${grade}&area=${areaParam}${q}&view=results`;
-  }
-
-  function goFilter(bhs: string | null) {
-    const q = bhs ? `&bhs=${encodeURIComponent(bhs)}` : "";
-    window.location.href = `/schools?grade=${grade}&area=${areaParam}${q}`;
-  }
-
-  const bahasaIcons: Record<string, { code: string; color: string }> = {
-    "Indonesia": { code: "ID", color: "#ef4444" },
-    "Inggris":   { code: "EN", color: "#3b82f6" },
-    "Arab":      { code: "AR", color: "#10b981" },
-    "Mandarin":  { code: "CN", color: "#f97316" },
-    "Jerman":    { code: "DE", color: "#64748b" },
-    "Jepang":    { code: "JP", color: "#f43f5e" },
-  };
-
-  const pillStyle: React.CSSProperties = {
-    flexShrink: 0,
-    padding: "10px 14px",
-    borderRadius: 999,
-    border: "1px solid rgba(15,23,42,0.14)",
-    background: "#fff",
-    display: "flex", alignItems: "center", gap: 5, justifyContent: "center",
-  };
-  const labelStyle: React.CSSProperties = {
-    fontFamily: "var(--font-fraunces), Georgia, serif",
-    fontSize: 15, fontWeight: 700, letterSpacing: -0.2, color: "#0e1d4f",
-    whiteSpace: "nowrap",
-  };
-
-  function LangBadge({ langKey }: { langKey: string }) {
-    const info = bahasaIcons[langKey];
-    if (!info) return null;
-    return (
-      <span style={{
-        display: "inline-flex", alignItems: "center", justifyContent: "center",
-        padding: "0 5px", height: 18, borderRadius: 5,
-        background: info.color, color: "#fff",
-        fontSize: 9, fontWeight: 800, letterSpacing: 0.4,
-        fontFamily: "var(--font-jakarta), sans-serif",
-        flexShrink: 0, lineHeight: 1,
-      }}>
-        {info.code}
-      </span>
-    );
-  }
-
-  return (
-    <div style={{ display: "flex", flexDirection: "column" }}>
-      {/* Label + scrollable rail row */}
-      <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-        <div style={{ flexShrink: 0, fontSize: 9, fontWeight: 800, letterSpacing: 0.5, color: "#94a3b8", lineHeight: 1.35, whiteSpace: "pre-line" }}>
-          {t.homeAltSchoolLang.replace(" ", "\n")}
-        </div>
-        <div style={{ position: "relative", flex: 1, minWidth: 0 }}>
-          {/* Scrollable rail */}
-          <div
-            ref={railRef}
-            onScroll={updateArrows}
-            className="tk-age-rail"
-            style={{
-              display: "flex", gap: 8,
-              overflowX: "auto", overflowY: "hidden",
-              paddingTop: 0, paddingBottom: 0,
-              paddingLeft: 0, paddingRight: 22,
-              scrollbarWidth: "none",
-              margin: "0 -22px 0 0",
-            } as React.CSSProperties}
-          >
-            <Pressable scale={0.94} onClick={() => setSelectedLang("ALL")}
-              data-lang-selected={selectedLang === "ALL" ? "true" : undefined}
-              style={{
-                ...pillStyle,
-                border: selectedLang === "ALL" ? "1px solid #0e1d4f" : pillStyle.border,
-                background: selectedLang === "ALL" ? "#0e1d4f" : pillStyle.background,
-              }}>
-              <span style={{ ...labelStyle, color: selectedLang === "ALL" ? "#fff" : labelStyle.color }}>{t.homeAltSchoolLangAll}</span>
-            </Pressable>
-            {BAHASA_LIST.map((key) => (
-              <Pressable key={key} scale={0.94} onClick={() => setSelectedLang(key)}
-                data-lang-selected={selectedLang === key ? "true" : undefined}
-                style={{
-                  ...pillStyle,
-                  border: selectedLang === key ? "1px solid #0e1d4f" : pillStyle.border,
-                  background: selectedLang === key ? "#0e1d4f" : pillStyle.background,
-                }}>
-                <span style={{ ...labelStyle, color: selectedLang === key ? "#fff" : labelStyle.color }}>{labelMap[key] ?? key}</span>
-              </Pressable>
-            ))}
-          </div>
-          {/* Edge fades */}
-          <div style={{
-            position: "absolute", top: 0, bottom: 0, right: -22, width: 28,
-            background: "linear-gradient(270deg, #f6f1e8, rgba(246,241,232,0))",
-            opacity: canR ? 1 : 0, transition: "opacity .2s", pointerEvents: "none",
-          }} />
-          <RailArrow side="left"  show={canL} onClick={() => nudge(-1)} />
-          <RailArrow side="right" show={canR} onClick={() => nudge(1)}  />
-        </div>
-      </div>
-
-      {/* CTA row — slides in below the full band after a language pill is tapped */}
-      <div style={{
-        marginTop: selectedLang ? 8 : 0,
-        maxHeight: selectedLang ? 60 : 0,
-        opacity: selectedLang ? 1 : 0,
-        overflow: "clip",
-        transition: "max-height .35s ease, opacity .25s ease, margin-top .25s ease",
-      }}>
-        {selectedLang && (() => {
-          const bhs = selectedLang === "ALL" ? null : selectedLang;
-          const n = countByLang(bhs);
-          return (
-            <div style={{ display: "flex", alignItems: "center", gap: 10, paddingTop: 2 }}>
-              <button
-                onClick={() => goFilter(bhs)}
-                onTouchEnd={(e) => { e.preventDefault(); goFilter(bhs); }}
-                style={{
-                  background: "none", border: "none", padding: 0,
-                  fontSize: 12, fontWeight: 600, color: "#64748b",
-                  textDecoration: "underline", textDecorationStyle: "dotted",
-                  textUnderlineOffset: 3, cursor: "pointer",
-                  whiteSpace: "nowrap", flexShrink: 0,
-                  touchAction: "manipulation", WebkitTapHighlightColor: "transparent",
-                }}
-              >
-                {lang === "id" ? "Filter lebih dalam?" : "More filters?"}
-              </button>
-              <button
-                onClick={() => goResults(bhs)}
-                onTouchEnd={(e) => { e.preventDefault(); goResults(bhs); }}
-                style={{
-                  flex: 1,
-                  padding: "10px 16px",
-                  borderRadius: 999,
-                  background: "#2e8a5a",
-                  border: "none",
-                  color: "#fff",
-                  fontFamily: "var(--font-fraunces), Georgia, serif",
-                  fontSize: 14, fontWeight: 700, letterSpacing: -0.2,
-                  cursor: "pointer",
-                  whiteSpace: "nowrap",
-                  touchAction: "manipulation", WebkitTapHighlightColor: "transparent",
-                  transition: "background .15s ease",
-                  display: "flex", alignItems: "center", justifyContent: "center", gap: 6,
-                }}
-              >
-                {lang === "id" ? `Tampilkan ${n} Sekolah` : `Show ${n} Schools`}
-                <span className="rail-arrow-icon" style={{ display: "flex", alignItems: "center" }}>
-                  <svg width="16" height="10" viewBox="0 0 16 10" fill="none" xmlns="http://www.w3.org/2000/svg">
-                    <line x1="0" y1="5" x2="13" y2="5" stroke="white" strokeWidth="1.8" strokeLinecap="round"/>
-                    <path d="M9 1L13.5 5L9 9" stroke="white" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" fill="none"/>
-                  </svg>
-                </span>
-              </button>
-            </div>
-          );
-        })()}
-      </div>
-    </div>
-  );
-}
-
-// ─── AgeBands ─────────────────────────────────────────────────────────────────
-function AgeBands({
-  category, area, onPick, selected, schools, lcs,
-}: {
-  category: CategoryKey;
-  area: AreaKey;
-  onPick?: (key: string) => void;
-  selected?: string | null;
-  schools: Place[];
-  lcs: Place[];
-}) {
-  const { lang, t } = useLang();
-  const railRef = useRef<HTMLDivElement>(null);
-  const [canL, setCanL] = useState(false);
-  const [canR, setCanR] = useState(true);
-
-  const updateArrows = () => {
-    const el = railRef.current;
-    if (!el) return;
-    setCanL(el.scrollLeft > 4);
-    setCanR(el.scrollLeft + el.clientWidth < el.scrollWidth - 4);
-  };
-
-  useEffect(() => {
-    const id = requestAnimationFrame(updateArrows);
-    return () => cancelAnimationFrame(id);
-  }, [category, area]);
-
-  const nudge = (dir: number) => {
-    const el = railRef.current;
-    if (!el) return;
-    el.scrollBy({ left: dir * 140, behavior: "smooth" });
-  };
-
-  const isSchool  = category === "sekolah";
-  const eyebrow   = isSchool ? t.homeAltSchoolLevel : t.homeAltAgeQuestion;
-
-  // Both schools and LC now use real counts from mockData — no multiplier.
-  const schoolBands = SCHOOL_LEVELS_DATA[lang];
-  const lcBands     = LC_AGE_BANDS[lang];
-
-  return (
-    <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-      <div style={{ flexShrink: 0, fontSize: 9, fontWeight: 800, letterSpacing: 0.5, color: "#94a3b8", lineHeight: 1.35, whiteSpace: "pre-line" }}>
-        {eyebrow.replace(" ", "\n")}
-      </div>
-      <div style={{ position: "relative", flex: 1, minWidth: 0 }}>
-        {/* scrollable rail */}
-        <div
-          ref={railRef}
-          onScroll={updateArrows}
-          className="tk-age-rail"
-          style={{
-            display: "flex", gap: 10,
-            overflowX: "auto", overflowY: "hidden",
-            padding: "4px 2px 2px",
-            scrollbarWidth: "none",
-            margin: "0 -22px 0 0",
-            paddingLeft: 0, paddingRight: 22,
-          } as React.CSSProperties}
-        >
-          {isSchool
-            ? schoolBands.map((b) => {
-                const n = countSchoolByGrade(b.key, area, schools);
-                const active = selected === b.key;
-                const inner = (
-                  <>
-                    <div style={{ display: "flex", alignItems: "center", gap: 5 }}>
-                      <span style={{
-                        width: 6, height: 6, borderRadius: 999, background: b.dot,
-                        boxShadow: `0 0 0 2px ${b.dot}${active ? "55" : "22"}`, flexShrink: 0,
-                      }} />
-                      <span style={{
-                        fontFamily: "var(--font-fraunces), Georgia, serif",
-                        fontSize: 15.5, fontWeight: 700,
-                        color: active ? "#fff" : "#0e1d4f",
-                        letterSpacing: -0.2, whiteSpace: "nowrap",
-                      }}>
-                        {b.label}
-                      </span>
-                    </div>
-                    <div style={{ fontSize: 10, fontWeight: 500, whiteSpace: "nowrap",
-                      color: active ? "rgba(255,255,255,0.65)" : "#94a3b8" }}>
-                      {b.sub} · <b style={{ color: active ? "rgba(255,255,255,0.9)" : "#475569", fontWeight: 700 }}>{n}</b>
-                    </div>
-                  </>
-                );
-                const cardStyle: React.CSSProperties = {
-                  flexShrink: 0, display: "flex", flexDirection: "column", gap: 3,
-                  padding: "10px 14px", borderRadius: 10, minWidth: 80,
-                  border: active ? "1px solid #0e1d4f" : "1px solid rgba(15,23,42,0.14)",
-                  background: active ? "#0e1d4f" : "#fff",
-                  transition: "background .2s ease, border-color .2s ease",
-                };
-                return onPick ? (
-                  <Pressable
-                    key={b.key}
-                    scale={0.95}
-                    onClick={() => onPick(b.key)}
-                    style={cardStyle}
-                  >
-                    {inner}
-                  </Pressable>
-                ) : (
-                  <Link
-                    key={b.key}
-                    href={`/schools?grade=${b.key}&area=${area === "Semua" ? "all" : area.toLowerCase()}&view=results`}
-                    style={{
-                      ...cardStyle,
-                      textDecoration: "none", color: "inherit",
-                      touchAction: "manipulation", WebkitTapHighlightColor: "transparent",
-                    }}
-                  >
-                    {inner}
-                  </Link>
-                );
-              })
-            : lcBands.map((b) => {
-                const n = countLCByAge(b.key, area, lcs);
-                const active = selected === b.key;
-                const inner = (
-                  <>
-                    <div style={{ display: "flex", alignItems: "center", gap: 5 }}>
-                      <span style={{
-                        width: 6, height: 6, borderRadius: 999, background: b.dot,
-                        boxShadow: `0 0 0 2px ${b.dot}${active ? "55" : "22"}`, flexShrink: 0,
-                      }} />
-                      <span style={{
-                        fontFamily: "var(--font-fraunces), Georgia, serif",
-                        fontSize: 15.5, fontWeight: 700,
-                        color: active ? "#fff" : "#0e1d4f",
-                        letterSpacing: -0.2, whiteSpace: "nowrap",
-                      }}>
-                        {b.sub}
-                      </span>
-                    </div>
-                    <div style={{ fontSize: 10, fontWeight: 500, whiteSpace: "nowrap",
-                      color: active ? "rgba(255,255,255,0.65)" : "#94a3b8" }}>
-                      {b.label} · <b style={{ color: active ? "rgba(255,255,255,0.9)" : "#475569", fontWeight: 700 }}>{n}</b>
-                    </div>
-                  </>
-                );
-                const cardStyle: React.CSSProperties = {
-                  flexShrink: 0, display: "flex", flexDirection: "column", gap: 3,
-                  padding: "10px 14px", borderRadius: 10, minWidth: 80,
-                  border: active ? "1px solid #0e1d4f" : "1px solid rgba(15,23,42,0.14)",
-                  background: active ? "#0e1d4f" : "#fff",
-                  transition: "background .2s ease, border-color .2s ease",
-                };
-                const lcAgeBucketKey: Record<string, string> = { Toddler: "0-3", Kids: "4-8", Tween: "9-12", Teen: "13+" };
-                return onPick ? (
-                  <Pressable
-                    key={b.key}
-                    scale={0.95}
-                    onClick={() => onPick(b.key)}
-                    style={cardStyle}
-                  >
-                    {inner}
-                  </Pressable>
-                ) : (
-                  <Link
-                    key={b.key}
-                    href={`/learning-centers?age=${lcAgeBucketKey[b.key] ?? b.key}&area=${area === "Semua" ? "all" : area.toLowerCase()}&view=results`}
-                    style={{
-                      ...cardStyle,
-                      textDecoration: "none", color: "inherit",
-                      touchAction: "manipulation", WebkitTapHighlightColor: "transparent",
-                    }}
-                  >
-                    {inner}
-                  </Link>
-                );
-              })
-          }
-        </div>
-
-        {/* edge fade — right */}
-        <div style={{
-          position: "absolute", top: 0, bottom: 0, right: -22, width: 28,
-          background: "linear-gradient(270deg, #f6f1e8, rgba(246,241,232,0))",
-          opacity: canR ? 1 : 0, transition: "opacity .2s", pointerEvents: "none",
-        }} />
-
-        <RailArrow side="left"  show={canL} onClick={() => nudge(-1)} />
-        <RailArrow side="right" show={canR} onClick={() => nudge(1)}  />
-      </div>
-    </div>
-  );
-}
-
 // ─── FeaturePair ──────────────────────────────────────────────────────────────
 function FeaturePair() {
   const { lang, t } = useLang();
   const [open, setOpen] = useState<CategoryKey | null>(null);
   const [area, setArea] = useState<AreaKey | null>(null);
   const [grade, setGrade] = useState<string | null>(null);
+  const [opt3, setOpt3] = useState<string | null>(null);
 
   const [allSchools,   setAllSchools]   = useState<Place[]>([]);
   const [allLCs,       setAllLCs]       = useState<Place[]>([]);
@@ -1711,166 +1181,109 @@ function FeaturePair() {
     };
   }, []);
 
-  const tier2Ref = useRef<HTMLDivElement>(null);
-  const tier3Ref = useRef<HTMLDivElement>(null);
+  const sekolahRef = useRef<HTMLDivElement>(null);
+  const kursusRef  = useRef<HTMLDivElement>(null);
 
-  // Scroll newly revealed tiers above the bottom nav (≈80px)
-  function scrollIntoViewAboveNav(ref: React.RefObject<HTMLDivElement | null>) {
-    setTimeout(() => {
+  // When a bar opens, nudge its panel above the bottom nav (≈84px).
+  useEffect(() => {
+    if (!open) return;
+    const ref = open === "sekolah" ? sekolahRef : kursusRef;
+    const id = setTimeout(() => {
       const el = ref.current;
       if (!el) return;
       const rect = el.getBoundingClientRect();
-      const bottomNavH = 84;
-      const gap = 12;
-      const overflow = rect.bottom - (window.innerHeight - bottomNavH - gap);
+      const overflow = rect.bottom - (window.innerHeight - 84 - 12);
       if (overflow > 0) window.scrollBy({ top: overflow, behavior: "smooth" });
-    }, 420); // after CSS slide-down animation
-  }
-
-  useEffect(() => {
-    if (area) scrollIntoViewAboveNav(tier2Ref);
-  }, [area]);
-
-  useEffect(() => {
-    if (grade) scrollIntoViewAboveNav(tier3Ref);
-  }, [grade]);
+    }, 440);
+    return () => clearTimeout(id);
+  }, [open]);
 
   const toggleCard = (k: CategoryKey) => {
-    if (open === k) {
-      setOpen(null);
-      setArea(null);
-      setGrade(null);
-    } else {
-      setOpen(k);
-      setArea(null);
-      setGrade(null);
-    }
+    setOpen(open === k ? null : k);
+    setArea(null);
+    setGrade(null);
+    setOpt3(null);
   };
 
   const schoolTotal = schoolCount || allSchools.length;
   const lcTotal     = lcCount     || allLCs.length;
   const areas       = buildAreas(allSchools, allLCs);
 
+  const schoolChips = lang === "id"
+    ? "TK · SD · SMP · SMA · SMK"
+    : "Preschool · Primary · Jr & Sr High";
+  const kursusChips = "English · Math · Art · Music · Coding";
+
+  const seeAllLink: React.CSSProperties = {
+    fontSize: 13, fontWeight: 700,
+    color: "var(--tk-accent, #2e8a5a)",
+    textDecoration: "none",
+    display: open ? "none" : "flex",
+    alignItems: "center", justifyContent: "center", gap: 3,
+    fontFamily: "var(--font-jakarta), sans-serif",
+    padding: "6px 0 0",
+  };
+
   return (
     <div style={{ padding: "18px 22px 0" }}>
-      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, marginTop: 0 }}>
-        {/* Sekolah column */}
-        <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-          <FeatureSquare
+      <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+        {/* Sekolah bar */}
+        <div ref={sekolahRef}>
+          <FeatureBar
             title={t.catSchool}
+            chips={schoolChips}
             count={schoolTotal}
-            sub={t.homeAltSchoolSub}
-            photo={P.sekolah}
-            tone="linear-gradient(165deg,rgba(58,100,238,0.85) 0%,rgba(30,63,176,0.92) 100%)"
-            accent="#f6b545"
+            bg="#17254f"
+            countColor="#f6a623"
+            mark={HouseMark}
             expanded={open === "sekolah"}
+            faded={open === "kursus"}
             onToggle={() => toggleCard("sekolah")}
-          />
-          <Link href="/schools?view=results" style={{
-            fontSize: 13, fontWeight: 700,
-            color: "var(--tk-accent, #2e8a5a)",
-            textDecoration: "none",
-            display: open ? "none" : "flex",
-            alignItems: "center", justifyContent: "center", gap: 3,
-            fontFamily: "var(--font-jakarta), sans-serif",
-            padding: "3px 0",
-          }}>
+          >
+            {open === "sekolah" && (
+              <QuickFilterPanel
+                category="sekolah"
+                schools={allSchools} lcs={allLCs} areas={areas}
+                area={area} setArea={setArea}
+                grade={grade} setGrade={setGrade}
+                opt3={opt3} setOpt3={setOpt3}
+              />
+            )}
+          </FeatureBar>
+          <Link href="/schools?view=results" style={seeAllLink}>
             {lang === "id" ? "Lihat Semua Sekolah" : "See All Schools"}
             <Chev size={11} color="var(--tk-accent, #2e8a5a)" stroke={2.5} />
           </Link>
         </div>
 
-        {/* Tempat Kursus column */}
-        <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-          <FeatureSquare
+        {/* Tempat Kursus bar */}
+        <div ref={kursusRef}>
+          <FeatureBar
             title={t.lcTitle}
+            chips={kursusChips}
             count={lcTotal}
-            sub={t.homeAltKursusSub}
-            photo={P.kursus}
-            tone="linear-gradient(165deg,rgba(42,125,98,0.85) 0%,rgba(31,155,106,0.92) 100%)"
-            accent="#7af0b6"
+            bg="#1f8a5c"
+            countColor="#9bf0c4"
+            mark={BookMark}
             expanded={open === "kursus"}
+            faded={open === "sekolah"}
             onToggle={() => toggleCard("kursus")}
-            animDelay="1.5s"
-          />
-          <Link href="/learning-centers?view=results" style={{
-            fontSize: 13, fontWeight: 700,
-            color: "var(--tk-accent, #2e8a5a)",
-            textDecoration: "none",
-            display: open ? "none" : "flex",
-            alignItems: "center", justifyContent: "center", gap: 3,
-            fontFamily: "var(--font-jakarta), sans-serif",
-            padding: "3px 0",
-          }}>
+          >
+            {open === "kursus" && (
+              <QuickFilterPanel
+                category="kursus"
+                schools={allSchools} lcs={allLCs} areas={areas}
+                area={area} setArea={setArea}
+                grade={grade} setGrade={setGrade}
+                opt3={opt3} setOpt3={setOpt3}
+              />
+            )}
+          </FeatureBar>
+          <Link href="/learning-centers?view=results" style={seeAllLink}>
             {lang === "id" ? "Lihat Semua Kursus" : "See All Centers"}
             <Chev size={11} color="var(--tk-accent, #2e8a5a)" stroke={2.5} />
           </Link>
         </div>
-      </div>
-
-      {/* Tier 1: area pills — slides in when a card is tapped */}
-      <div style={{
-        marginTop: open ? 8 : 0,
-        maxHeight: open ? 90 : 0,
-        opacity: open ? 1 : 0,
-        overflow: "clip",
-        transition: "max-height .35s ease, opacity .25s ease, margin-top .3s ease",
-      }}>
-        {open && (
-          <AreaPills
-            category={open}
-            value={area}
-            onPick={(k) => { setArea(k); setGrade(null); }}
-            areas={areas}
-          />
-        )}
-
-      </div>
-
-      {/* Tier 2: age bands — slides in after an area is picked */}
-      <div ref={tier2Ref} style={{
-        marginTop: open && area ? 8 : 0,
-        maxHeight: open && area ? 160 : 0,
-        opacity: open && area ? 1 : 0,
-        overflow: "clip",
-        transition: "max-height .4s ease, opacity .3s ease, margin-top .3s ease",
-      }}>
-        {open && area && (
-          <AgeBands
-            category={open}
-            area={area}
-            selected={grade}
-            onPick={(key) => setGrade(key)}
-            schools={allSchools}
-            lcs={allLCs}
-          />
-        )}
-      </div>
-
-      {/* Tier 3: language pills (schools) — slides in after a grade is picked */}
-      <div ref={tier3Ref} style={{
-        marginTop: open === "sekolah" && area && grade ? 8 : 0,
-        maxHeight: open === "sekolah" && area && grade ? 280 : 0,
-        opacity: open === "sekolah" && area && grade ? 1 : 0,
-        overflow: "clip",
-        transition: "max-height .4s ease, opacity .3s ease, margin-top .3s ease",
-      }}>
-        {open === "sekolah" && area && grade && (
-          <LangPills grade={grade} area={area} schools={allSchools} />
-        )}
-      </div>
-
-      {/* Tier 3: course type pills (learning centers) — slides in after an age is picked */}
-      <div ref={open === "kursus" ? tier3Ref : undefined} style={{
-        marginTop: open === "kursus" && area && grade ? 8 : 0,
-        maxHeight: open === "kursus" && area && grade ? 280 : 0,
-        opacity: open === "kursus" && area && grade ? 1 : 0,
-        overflow: "clip",
-        transition: "max-height .4s ease, opacity .3s ease, margin-top .3s ease",
-      }}>
-        {open === "kursus" && area && grade && (
-          <CourseTypePills ageKey={grade} area={area} lcs={allLCs} />
-        )}
       </div>
     </div>
   );
