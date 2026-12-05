@@ -124,7 +124,7 @@ function matchesLCAgeGroup(ageRange: string | undefined, ageKey: string): boolea
 }
 
 function buildAreas(schools: Place[], lcs: Place[]): { key: AreaKey; counts: Record<CategoryKey, number> }[] {
-  return (["Bintaro", "BSD", "Tangerang", "Semua"] as AreaKey[]).map(key => ({
+  return (["Semua", "Bintaro", "BSD", "Tangerang"] as AreaKey[]).map(key => ({
     key,
     counts: {
       sekolah: schools.filter(p => matchesArea(p.area, key)).length,
@@ -989,6 +989,10 @@ function QuickFilterPanel({
 
       {/* JENJANG / USIA */}
       <QFRail label={isSchool ? (lang === "id" ? "JENJANG" : "LEVEL") : (lang === "id" ? "USIA" : "AGE")}>
+        <QFPill active={grade === null} onClick={() => setGrade(null)}>
+          <span style={pillLabel(grade === null)}>{t.homeAltAreaAll}</span>
+          <span style={pillSub(grade === null)}>{areas.find(a => a.key === areaKey)?.counts[category] ?? 0}</span>
+        </QFPill>
         {band.map(b => {
           const n = isSchool ? countSchoolByGrade(b.key, areaKey, schools) : countLCByAge(b.key, areaKey, lcs);
           const active = grade === b.key;
