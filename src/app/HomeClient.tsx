@@ -49,12 +49,6 @@ const TYPE_WORDS: Record<"id" | "en", string[]> = {
   ],
 };
 
-// Tappable example chips under the search bar (one-tap smart-search demos).
-const EXAMPLE_CHIPS: Record<"id" | "en", string[]> = {
-  id: ["SD di Ciputat dengan SPP di bawah 3jt"],
-  en: ["SD in Ciputat with SPP under 3M"],
-};
-
 // ─── Age-band data (bilingual) ────────────────────────────────────────────────
 // key = Grade value used by the schools page filter (grade= URL param)
 const SCHOOL_LEVELS_DATA: Record<"id" | "en", { key: string; label: string; sub: string; dot: string }[]> = {
@@ -412,34 +406,6 @@ function HeroSearch() {
           </div>
         </form>
 
-        {/* Example chips — one-tap smart-search demos (hidden while typing) */}
-        {!showDropdown && (
-          <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap", marginTop: 10 }}>
-            <span style={{ fontSize: 12.5, fontWeight: 500, color: "#94a3b8", fontFamily: "var(--font-jakarta), sans-serif" }}>
-              {lang === "id" ? "Coba:" : "Try:"}
-            </span>
-            {EXAMPLE_CHIPS[lang].map((c) => (
-              <button
-                key={c}
-                type="button"
-                onClick={() => runSmartSearch(c)}
-                onTouchEnd={(e) => { e.preventDefault(); runSmartSearch(c); }}
-                style={{
-                  padding: 0, border: "none", background: "none",
-                  color: "#2e8a5a", fontSize: 12.5, fontWeight: 700,
-                  fontFamily: "var(--font-jakarta), sans-serif",
-                  cursor: "pointer", whiteSpace: "nowrap",
-                  textDecoration: "underline", textDecorationColor: "rgba(46,138,90,0.4)",
-                  textUnderlineOffset: 3,
-                  touchAction: "manipulation", WebkitTapHighlightColor: "transparent",
-                }}
-              >
-                {c}
-              </button>
-            ))}
-          </div>
-        )}
-
         {/* Results dropdown */}
         {showDropdown && (
           <div style={{
@@ -624,6 +590,21 @@ const Ico: Record<string, React.ReactNode> = {
       <circle cx="18" cy="12" r="1.4" fill="currentColor"/>
     </svg>
   ),
+  school: (
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M12 4L2 9l10 5 10-5-10-5z"/>
+      <path d="M6 11.5V16c0 1.4 2.7 2.5 6 2.5s6-1.1 6-2.5v-4.5"/>
+      <path d="M22 9v5"/>
+    </svg>
+  ),
+  course: (
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M12 7c-2-1.5-4.5-1.5-7-1v11c2.5-.5 5-.5 7 1 2-1.5 4.5-1.5 7-1V6c-2.5-.5-5-.5-7 1z"/>
+      <path d="M12 7v11"/>
+    </svg>
+  ),
 };
 
 // ─── StickyHeader ─────────────────────────────────────────────────────────────
@@ -785,10 +766,10 @@ const BookMark = (
 
 // ─── FeatureBar — full-width solid bar; expands to reveal the QuickFilterPanel ─
 function FeatureBar({
-  title, chips, count, bg, countColor, mark, expanded, faded, onToggle, children,
+  title, chips, count, bg, countColor, outline, mark, expanded, faded, onToggle, children,
 }: {
   title: string; chips: string; count: number;
-  bg: string; countColor: string; mark: React.ReactNode;
+  bg: string; countColor: string; outline: string; mark: React.ReactNode;
   expanded: boolean; faded: boolean; onToggle: () => void;
   children?: React.ReactNode;
 }) {
@@ -800,6 +781,11 @@ function FeatureBar({
       boxShadow: expanded ? "0 18px 36px rgba(15,23,42,0.24)" : "0 10px 24px rgba(15,23,42,0.14)",
       transition: "opacity .3s ease, box-shadow .3s ease",
     }}>
+      {/* inset framed outline */}
+      <div style={{
+        position: "absolute", inset: 7, borderRadius: 12,
+        border: `1.5px solid ${outline}`, pointerEvents: "none", zIndex: 1,
+      }} />
       {/* faint watermark illustration */}
       <div style={{
         position: "absolute", top: -14, right: -8, opacity: 0.12,
@@ -873,7 +859,7 @@ function QFPill({ active, onClick, children }: {
 }) {
   return (
     <Pressable scale={0.94} onClick={onClick} style={{
-      flexShrink: 0, padding: "8px 13px", borderRadius: 999,
+      flexShrink: 0, padding: "8px 13px", borderRadius: 11,
       border: active ? "1px solid #0e1d4f" : "1px solid rgba(15,23,42,0.12)",
       background: active ? "#0e1d4f" : "#f4f6fa",
       display: "flex", flexDirection: "column", gap: 1, alignItems: "flex-start",
@@ -1214,16 +1200,6 @@ function FeaturePair() {
     : "Preschool · Primary · Jr & Sr High";
   const kursusChips = "English · Math · Art · Music · Coding";
 
-  const seeAllLink: React.CSSProperties = {
-    fontSize: 13, fontWeight: 700,
-    color: "var(--tk-accent, #2e8a5a)",
-    textDecoration: "none",
-    display: open ? "none" : "flex",
-    alignItems: "center", justifyContent: "center", gap: 3,
-    fontFamily: "var(--font-jakarta), sans-serif",
-    padding: "6px 0 0",
-  };
-
   return (
     <div style={{ padding: "18px 22px 0" }}>
       <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
@@ -1235,6 +1211,7 @@ function FeaturePair() {
             count={schoolTotal}
             bg="#17254f"
             countColor="#f6a623"
+            outline="#3d5088"
             mark={HouseMark}
             expanded={open === "sekolah"}
             faded={open === "kursus"}
@@ -1250,10 +1227,6 @@ function FeaturePair() {
               />
             )}
           </FeatureBar>
-          <Link href="/schools?view=results" style={seeAllLink}>
-            {lang === "id" ? "Lihat Semua Sekolah" : "See All Schools"}
-            <Chev size={11} color="var(--tk-accent, #2e8a5a)" stroke={2.5} />
-          </Link>
         </div>
 
         {/* Tempat Kursus bar */}
@@ -1264,6 +1237,7 @@ function FeaturePair() {
             count={lcTotal}
             bg="#1f8a5c"
             countColor="#9bf0c4"
+            outline="#58a984"
             mark={BookMark}
             expanded={open === "kursus"}
             faded={open === "sekolah"}
@@ -1279,10 +1253,6 @@ function FeaturePair() {
               />
             )}
           </FeatureBar>
-          <Link href="/learning-centers?view=results" style={seeAllLink}>
-            {lang === "id" ? "Lihat Semua Kursus" : "See All Centers"}
-            <Chev size={11} color="var(--tk-accent, #2e8a5a)" stroke={2.5} />
-          </Link>
         </div>
       </div>
     </div>
@@ -1316,6 +1286,8 @@ function IndexList() {
   }, []);
 
   const INDEX_CATS = [
+    { icon: "school",     name: t.catSchool,        count: counts["school"]         ?? null, href: "/schools?view=results"        },
+    { icon: "course",     name: t.lcTitle,          count: counts["learning-center"] ?? null, href: "/learning-centers?view=results" },
     { icon: "daycare",    name: t.catDaycare,       count: counts["daycare"]        ?? null, href: "/daycare?view=results"        },
     { icon: "clinic",     name: t.catClinic,        count: counts["clinic"]         ?? null, href: "/clinics?view=results"        },
     { icon: "playground", name: t.catPlayground,    count: counts["playground"]     ?? null, href: "/playgrounds?view=results"    },
